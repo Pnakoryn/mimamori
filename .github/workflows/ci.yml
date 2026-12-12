@@ -144,8 +144,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # The nightly run ignores cached test results and takes longer.
-    timeout-minutes: ${{ github.event_name == 'schedule' && 30 || 15 }}
+    # Pull requests run without -race. Main, nightly and manual runs use -race, which on a
+    # GitHub-hosted runner takes 12-15 minutes (internal/web alone several), so they get 30.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 30 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
