@@ -1,0 +1,53 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>What to download</h1>
+{{template "settingsnav" "downloads"}}
+{{template "restartnotice" $}}
+
+<section class="panel" id="mode">
+  <h2 id="dry-run">Mode</h2>
+  <p class="muted">What a run does with the releases it picks.</p>
+  <form method="post" action="/settings/mode" class="stack">
+    {{template "csrf" $.CSRF}}
+    <input type="hidden" name="back" value="/settings/downloads">
+    {{template "modeswitch" .Switch}}
+    <div class="actions"><button class="primary" type="submit">Save the mode</button></div>
+  </form>
+  {{if .Pending}}<p class="muted"><a href="/approvals">{{.Pending}} picks wait in the approval queue.</a></p>{{end}}
+</section>
+
+<section class="panel" id="presets">
+  <h2>Which episodes</h2>
+  <p class="muted">The counts say what each choice would look for in your library right now. They count missing episodes; the
+    next run then searches for releases. A series can differ on its own page.</p>
+  <form method="post" action="/settings/downloads" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{template "downloadpresets" .Presets}}
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="panel" id="timing">
+  <h2>Waiting and stalled downloads</h2>
+  {{with .Timing}}
+  {{$f := firstErr .Errs "wanted_grace" "stall_timeout" "expire"}}
+  <form method="post" action="/settings/downloads/timing" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>Grace period <input name="wanted_grace" value="{{.Grace}}" placeholder="48h" required{{fieldattr .Errs "wanted_grace"}}{{focus $f "wanted_grace"}}>
+        <span class="hint">A completed download counts as present this long while the library has not picked it up yet, e.g. <code>48h</code> or <code>2d</code>.</span>{{fielderr .Errs "wanted_grace"}}</label>
+      <label>Stall timeout <input name="stall_timeout" value="{{.StallTimeout}}" placeholder="6h" required{{fieldattr .Errs "stall_timeout"}}{{focus $f "stall_timeout"}}>
+        <span class="hint">A download that makes no progress for this long, seeds or not, is removed so another release can be picked.</span>{{fielderr .Errs "stall_timeout"}}</label>
+      <label>How long a pick waits <input name="expire" value="{{.Expire}}" placeholder="7d" required{{fieldattr .Errs "expire"}}{{focus $f "expire"}}>
+        <span class="hint">In approve mode a pick that is neither approved nor rejected in this time expires.</span>{{fielderr .Errs "expire"}}</label>
+    </div>
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{end}}
+</section>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

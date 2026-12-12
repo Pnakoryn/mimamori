@@ -1,0 +1,49 @@
+name: an unmapped folder with matching files needs attention
+description: >
+  The folder is the bare franchise name "Kaguya-sama wa Kokurasetai", which names no season
+  on its own, and stays unmapped. Its files carry season 1's punctuation, which is a guess
+  below the threshold, not an identification. Season 1 is not planned as fully wanted while
+  those files may be its episodes; it needs attention. Season 2 is planned.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 101921}
+  - {id: 112641}
+library:
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 01.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 02.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 03.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 04.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 05.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 06.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 07.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 08.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 09.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 10.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 11.mkv"
+  - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 12.mkv"
+feeds:
+  - {title: "[SubsPlease] Kaguya-sama wa Kokurasetai S2 - 04 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      inventory: {}
+      unknown:
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 01.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 02.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 03.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 04.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 05.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 06.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 07.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 08.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 09.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 10.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 11.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai - 12.mkv"
+      attention:
+        101921: 'in "Kaguya-sama wa Kokurasetai"'
+      picks:
+        - {series: 112641, episodes: "4", release: "S2 - 04"}
+      unresolved:
+        - {series: 112641, episodes: "1-3,5-12"}

@@ -1,0 +1,105 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* gatestate: a gate's title and what of it is in force (stored, not what a refused form sent). */}}
+{{define "gatestate"}}
+    <h2>{{.Title}}</h2>
+    <p>{{if .On}}<span class="badge ok">on</span>{{else}}<span class="badge">off</span>{{end}}{{with .Settings}} {{.}}{{end}}</p>
+    <p class="muted small">{{.Description}}</p>
+{{end}}
+{{define "content"}}
+{{with .Data}}
+<h1>Gates</h1>
+{{template "settingsnav" "gates"}}
+{{template "restartnotice" $}}
+<p class="crumb"><a href="/settings/downloads">{{icon "left"}}What to download</a></p>
+<p class="muted">After the facts (on disk, on the way, downloaded a moment ago), the gates decide which missing episodes
+are downloaded, in the order below. Every episode a gate keeps out shows the reason on the series page and in the plan.
+A series can change any of this on its own page.{{if .Overridden}} <strong>Some gates were changed here.</strong>{{end}}</p>
+
+<section class="panel">
+  {{template "gatestate" (index .InForce "ledger")}}
+</section>
+
+<form method="post" action="/settings/gates" class="stack">
+  {{template "csrf" $.CSRF}}
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Cfg}}
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "list_status")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="list_status.enabled" value="1"{{if .ListStatus.Enabled}} checked{{end}}> Turn on List status</label>
+      <fieldset{{fieldattr $.Data.Errs "list_status.statuses"}}><legend>Statuses that download</legend>
+        {{$cur := .ListStatus.Statuses}}
+        {{range $.Data.ListStatuses}}<label class="check"><input type="checkbox" name="list_status.statuses" value="{{.Value}}"{{if has $cur .Code}} checked{{end}}> {{.Label}}</label>{{end}}
+        {{fielderr $.Data.Errs "list_status.statuses"}}
+      </fieldset>
+      <label class="check"><input type="checkbox" name="list_status.planning_only_airing" value="1"{{if .ListStatus.PlanningOnlyAiring}} checked{{end}}> Planning downloads only while the show airs</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "format")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="format.enabled" value="1"{{if .Format.Enabled}} checked{{end}}> Turn on Specials, OVAs and movies</label>
+      <label class="check"><input type="checkbox" name="format.specials" value="1"{{if .Format.Specials}} checked{{end}}> Download specials</label>
+      <label class="check"><input type="checkbox" name="format.ova" value="1"{{if .Format.OVA}} checked{{end}}> Download OVAs</label>
+      <label class="check"><input type="checkbox" name="format.movies" value="1"{{if .Format.Movies}} checked{{end}}> Download movies</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "list_progress")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="list_progress.enabled" value="1"{{if .ListProgress.Enabled}} checked{{end}}> Turn on List progress</label>
+      <label>Keep watched episodes <input name="list_progress.offset" value="{{or (index $.Data.Raw "list_progress.offset") .ListProgress.Offset}}" inputmode="numeric" required{{fieldattr $.Data.Errs "list_progress.offset"}}>
+        <span class="hint">1 keeps the last watched episode wanted (progress 5: episodes 1–4 are skipped).</span>
+        {{fielderr $.Data.Errs "list_progress.offset"}}</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "air_date")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="air_date.enabled" value="1"{{if .AirDate.Enabled}} checked{{end}}> Turn on Air-date window</label>
+      <label>Days <input name="air_date.days" value="{{or (index $.Data.Raw "air_date.days") .AirDate.Days}}" inputmode="numeric" required{{fieldattr $.Data.Errs "air_date.days"}}>
+        <span class="hint">The air date comes from AniList's schedule (one episode a week), else from the first release seen.</span>
+        {{fielderr $.Data.Errs "air_date.days"}}</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "look_ahead")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="look_ahead.enabled" value="1"{{if .LookAhead.Enabled}} checked{{end}}> Turn on Look-ahead limit</label>
+      <label>Unwatched episodes per series <input name="look_ahead.max" value="{{or (index $.Data.Raw "look_ahead.max") .LookAhead.Max}}" inputmode="numeric" required{{fieldattr $.Data.Errs "look_ahead.max"}}>
+        <span class="hint">The next ones to watch come first.</span>
+        {{fielderr $.Data.Errs "look_ahead.max"}}</label>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{template "gatestate" (index $.Data.InForce "run_caps")}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="run_caps.enabled" value="1"{{if .RunCaps.Enabled}} checked{{end}}> Turn on Download limits</label>
+      <label>Downloads per run <input name="run_caps.per_run" value="{{or (index $.Data.Raw "run_caps.per_run") .RunCaps.PerRun}}" inputmode="numeric" required{{fieldattr $.Data.Errs "run_caps.per_run"}}>
+        <span class="hint">0 = no limit. Picks over the limit wait for a later run; episodes asked for again go first.</span>
+        {{fielderr $.Data.Errs "run_caps.per_run"}}</label>
+      <p>Downloads per 24 hours: <strong>{{if .RunCaps.PerDay}}{{.RunCaps.PerDay}}{{else}}no limit{{end}}</strong>
+        <span class="hint">Set as <a href="/settings/downloads#per-day">Most downloads per day</a> on What to download.</span></p>
+    </div>
+  </section>
+  {{end}}
+  <div class="actions"><button class="primary" type="submit">Save gates</button></div>
+</form>
+
+{{if .Overridden}}
+<details class="danger"><summary>Reset download gates</summary>
+<form method="post" action="/settings/gates/reset" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <span>Sets the gates back to their defaults. Your changed gates are lost and this cannot be undone. The series' own overrides stay.</span>
+  <button class="danger" type="submit">Reset the download gates</button>
+</form></details>
+{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

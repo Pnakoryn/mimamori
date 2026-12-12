@@ -1,0 +1,22 @@
+id: ui-css-size-literal
+valid:
+  - ":root { --t-sm: .8125rem; --r1: 2px; --bw: 1px; --x: max(1rem, 16px); }"
+  - ".a { font-size: var(--t-sm); border-radius: var(--r1); border: var(--bw) solid var(--line); }"
+  - ".a { border: 0; border-radius: 0; border-width: 0 0 var(--bw); outline: var(--bw-2) solid var(--focus); }"
+  - ".dot { border-radius: 50%; border-top-left-radius: 50%; }"
+  - ".a { font: 600 var(--t-sm)/1.5 var(--display); }"
+  - ".a { border-bottom-width: calc(var(--bw) + var(--bw-2)); line-height: calc(var(--ctl-h) - 2 * var(--bw)); }"
+  - ".a { border: var(--bw) solid color-mix(in srgb, currentColor 45%, transparent); }"
+  - ".a { width: 100%; max-width: 26rem; padding: .4rem var(--s2); }"
+  - "@media (max-width: 40rem) { .a { font-size: var(--t-input-touch); } }"
+invalid:
+  - ".a { font-size: 2.5rem; }"
+  - ".a { font-size: max(1rem, 16px); }"
+  - ".a { font-size: small; }"
+  - ".a { font: 600 14px/1.5 var(--font); }"
+  - ".a { border-radius: 4px; }"
+  - ".a { border: 1px solid var(--line); }"
+  - ".a { border-left-width: thick; }"
+  - ".a { outline: 2px solid var(--focus); }"
+  - ".a { border-width: 0 0 2px; }"
+  - ".a { width: 2rem; border-radius: 50px; }"

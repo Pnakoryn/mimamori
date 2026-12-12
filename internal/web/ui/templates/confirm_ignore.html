@@ -1,0 +1,40 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+{{/* Back to where it was opened: a series page (POST /series/{id}/ignore, one effect) or the series list. */}}
+<p class="crumb"><a href="{{.Cancel}}">{{icon "left"}}{{if and (ne .Post "/ignore") (eq (len .Effects) 1)}}{{(index .Effects 0).Title}}{{else}}Series{{end}}</a></p>
+<h1>{{.Question}}</h1>
+<p>
+  {{if eq .Action "skip"}}<strong>Skip</strong> {{.Total}} episodes: they are not downloaded until you ask for them again.
+  {{else if eq .Action "block"}}<strong>Block</strong> {{.Total}} episodes: they are never downloaded, whatever the download gates say, until you ask for them again.
+  {{else}}<strong>Download again</strong> {{.Total}} episodes that were skipped, blocked, removed or watched: they are wanted on the next run.{{end}}
+</p>
+{{if .Effects}}
+<table class="stack-sm">
+  <thead><tr><th>Series</th><th>Episodes</th><th>Notes</th></tr></thead>
+  <tbody>
+  {{range .Effects}}
+  <tr>
+    <td data-label="Series"><a href="/series/{{.SeriesID}}">{{.Title}}</a></td>
+    <td data-label="Episodes">{{if .Ranges}}{{.Ranges}} <span class="muted small">({{.Count}})</span>{{else}}<span class="muted">none to change</span>{{end}}</td>
+    <td data-label="Notes">{{range .Notes}}{{.}} {{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}
+<form method="post" action="{{.Post}}" class="stack">
+  {{template "csrf" $.CSRF}}
+  <input type="hidden" name="action" value="{{.Form.Action}}">
+  <input type="hidden" name="confirm" value="yes">
+  {{if .Form.All}}<input type="hidden" name="scope" value="all">{{end}}
+  {{if .Form.Specials}}<input type="hidden" name="specials" value="1">{{end}}
+  {{range .Form.Series}}<input type="hidden" name="series" value="{{.}}">{{end}}
+  {{range .Form.Formats}}<input type="hidden" name="format" value="{{.}}">{{end}}
+  <input type="hidden" name="reason" value="{{.Form.Reason}}">
+  {{if .Form.Back}}<input type="hidden" name="back" value="{{.Form.Back}}">{{end}}
+  <div class="actions"><button{{if ne .Action "redownload"}} class="danger"{{end}} type="submit">{{.Verb}}</button> <a class="btn" href="{{.Cancel}}">Cancel</a></div>
+</form>
+{{end}}
+{{end}}
+{{template "base" .}}

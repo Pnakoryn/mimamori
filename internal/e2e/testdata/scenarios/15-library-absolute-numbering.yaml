@@ -1,0 +1,27 @@
+name: library layout absolute
+description: >
+  One folder with absolute numbering across seasons: anime-relations moves Shingeki no
+  Kyojin 26-37 to Season 2 and Sousou no Frieren 29+ to the 2nd Season, so those
+  episodes count for the right entries.
+  The tree is the fixture of internal/library/testdata/layouts/absolute.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 16498, progress: 0}
+  - {id: 20958, progress: 0}
+  - {id: 99147, progress: 0}
+  - {id: 154587, progress: 0}
+  - {id: 182255, progress: 0}
+library_from: internal/library/testdata/layouts/absolute/library
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        16498: "1-25"
+        20958: "1-12"
+        99147: "1-3"
+        154587: "27-28"
+        182255: "1-2"
+      unknown: []
+      picks: []

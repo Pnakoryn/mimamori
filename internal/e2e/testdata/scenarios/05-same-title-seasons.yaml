@@ -1,0 +1,55 @@
+name: two seasons with the same normalised title need attention, not downloads
+description: >
+  Kaguya-sama seasons 1 and 2 are on the list, season 1 is in the library under its English
+  title. Punctuation does not count in a title, so "Love is War" and "Love is War?" tie on
+  the folder name. Nothing in the folder settles it: the files state no season, both
+  seasons have 12 episodes, and the missing "?" in "Kokurasetai" proves nothing because
+  Windows file names cannot hold one. The folder stays unmapped, and both seasons need
+  attention: neither is planned while the folder's files may be its episodes, so nothing
+  on disk is downloaded again (earlier, season 1 counted as fully wanted). The feed's
+  season 2 release is not picked either; the user maps the folder first.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 101921, progress: 12}
+  - {id: 112641}
+library:
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 01.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 02.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 03.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 04.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 05.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 06.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 07.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 08.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 09.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 10.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 11.mkv"
+  - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 12.mkv"
+feeds:
+  - {title: "[SubsPlease] Kaguya-sama wa Kokurasetai - 03 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Kaguya-sama wa Kokurasetai S2 - 04 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Kaguya-sama wa Kokurasetai? - 05 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      inventory: {}
+      unknown:
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 01.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 02.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 03.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 04.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 05.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 06.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 07.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 08.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 09.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 10.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 11.mkv"
+        - "Kaguya-sama Love is War/[Judas] Kaguya-sama wa Kokurasetai - 12.mkv"
+      attention:
+        101921: '12 unplaced files in "Kaguya-sama Love is War"'
+        112641: '12 unplaced files in "Kaguya-sama Love is War"'
+      episodes_wanted: 0
+      picks: []
+      unresolved: []

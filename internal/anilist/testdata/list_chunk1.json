@@ -1,0 +1,12 @@
+{"data":{"MediaListCollection":{"hasNextChunk":true,"lists":[{"entries":[
+{"status":"CURRENT","progress":5,"media":{"id":1001,"idMal":2001,
+ "title":{"romaji":"Hoshi no Uta","english":"Song of the Stars","native":"星の歌"},
+ "synonyms":["星の歌 第2期","Песня звёзд","별의 노래","Song of the Stars"],
+ "format":"TV","status":"RELEASING","episodes":null,"seasonYear":2026,
+ "nextAiringEpisode":{"episode":6,"airingAt":1792000000},
+ "relations":{"edges":[{"relationType":"PREQUEL","node":{"id":900}},{"relationType":"SIDE_STORY","node":{"id":1003}}]}}},
+{"status":"PLANNING","progress":0,"media":{"id":1002,"idMal":null,
+ "title":{"romaji":"Tsuki to Kaze","english":null,"native":"月と風"},
+ "synonyms":[],"format":"MOVIE","status":"NOT_YET_RELEASED","episodes":1,"seasonYear":null,"startDate":{"year":2027},
+ "nextAiringEpisode":null,"relations":{"edges":[]}}}
+]}]}}}

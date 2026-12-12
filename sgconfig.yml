@@ -1,0 +1,8 @@
+ruleDirs:
+  - lint/ast-grep/rules
+testConfigs:
+  - testDir: lint/ast-grep/rule-tests
+# The icon sprite is SVG, which the HTML parser reads well enough for its attributes
+# (rule ui-template-literal).
+languageGlobs:
+  html: ["*.svg"]

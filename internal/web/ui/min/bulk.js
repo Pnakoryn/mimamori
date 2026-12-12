@@ -1,0 +1,1 @@
+(function(){"use strict";var n,s,e=document.querySelector("fieldset[data-bulk]"),t=e&&e.form;if(!t)return;n=e.querySelector("[data-bulk-count]"),s=function(){var s=t.querySelectorAll("input[type=checkbox][name=series]:checked").length;e.disabled=s===0,n&&(n.textContent=s+" selected")},t.addEventListener("change",s),s()})()

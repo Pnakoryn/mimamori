@@ -1,0 +1,25 @@
+name: library layout unplaced
+description: >
+  Files that cannot be placed: a stray file in the root, an unmapped folder, an episode
+  past the end, a file without an episode number. They are reported as unknown and never
+  count as present, so they cannot hide a wanted episode.
+  The tree is the fixture of internal/library/testdata/layouts/unplaced.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 0}
+  - {id: 154587, progress: 0}
+library_from: internal/library/testdata/layouts/unplaced/library
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        130003: "1"
+        154587: "3"
+      unknown:
+        - "Bocchi the Rock!/Bocchi the Rock! - 99.mkv"
+        - "Bocchi the Rock!/Bocchi the Rock! - Kessoku Band Talk.mkv"
+        - "Some Show Nobody Tracks/Some Show Nobody Tracks - 01.mkv"
+        - "random video.mkv"
+      picks: []

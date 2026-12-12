@@ -1,0 +1,16 @@
+id: query-bool-second-parser
+snapshots:
+  ? |
+    func f() { if r.URL.Query().Get("delete_files") == "true" {} }
+  : labels:
+    - source: r.URL.Query().Get("delete_files") == "true"
+      style: primary
+      start: 14
+      end: 57
+  ? |
+    func f() { if req.URL.Query().Get("x") != "true" {} }
+  : labels:
+    - source: req.URL.Query().Get("x") != "true"
+      style: primary
+      start: 14
+      end: 48

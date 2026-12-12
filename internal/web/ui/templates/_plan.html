@@ -1,0 +1,69 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The preview's panel, on /plan and in setup step 6. While the job runs it polls /plan/panel and replaces
+     itself; it carries no live role, the end is said in #preview-say (planended). In the wizard (.Setup) the poll
+     asks for /plan/panel?setup=1, which reloads the step once the preview has ended. Argument: planPageData. */}}
+{{define "planpanel"}}
+<section class="panel" id="preview"{{if eq .Job.State "running"}} aria-busy="true" hx-get="/plan/panel{{if .Setup}}?setup=1{{end}}" hx-trigger="every 2s" hx-swap="outerHTML"{{end}}>
+{{if eq .Job.State "running"}}
+  <h2>Preview <span class="badge info">running</span></h2>
+  <p class="muted">Started {{.Job.Started.Format "15:04:05"}}. It runs in the background: you can leave this page and come back, the result stays here.</p>
+  <ul class="plain">
+    {{range .Job.Steps}}<li>{{.Name}} <span class="badge {{tone .Status}}">{{.Status}}</span> <span class="muted">{{.Summary}}{{if .Error}} {{.Error}}{{end}}</span></li>{{end}}
+  </ul>
+{{else if eq .Job.State "failed"}}
+  <h2>Preview</h2>
+  <p class="alert bad">{{icon "x"}}The preview could not run: {{.Job.Error}}</p>
+{{else if eq .Job.State "done"}}
+{{with .Job.Plan}}
+  <h2>Preview <span class="muted small">run <a href="/runs/{{.RunID}}">#{{.RunID}}</a></span></h2>
+  {{if .Error}}<p class="alert bad">{{icon "x"}}The preview ended early: {{.Error}}</p>{{end}}
+  {{with .SyncFailed}}<p class="alert warn">{{icon "warn"}}The list sync failed: {{.}}. The plan uses the last synced list.</p>{{end}}
+  {{with .Failure}}{{template "srcfail" .}}{{end}}
+
+  <h3>Would download <span class="count">{{len .Picks}}</span></h3>
+  {{if .Picks}}
+  <table class="stack-sm">
+    <thead><tr><th>Series</th><th>Episodes</th><th>Release</th><th>Group</th><th>Quality</th><th>Why</th></tr></thead>
+    <tbody>
+    {{range .Picks}}
+    <tr>
+      <td data-label="Series"><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a></td>
+      <td data-label="Episodes">{{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}{{if .Batch}} <span class="badge">batch</span>{{end}}</td>
+      <td data-label="Release" class="rel">{{.Title}}</td>
+      <td data-label="Group">{{.Group}}</td>
+      <td data-label="Quality">{{res .Resolution}} · {{.Seeders}} seeders · {{size .Size}} · {{pct .Confidence}}</td>
+      <td data-label="Why">{{if .Reasons}}<ul class="plain tight">{{range .Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}{{template "emptyhelp" (list "Nothing to download." "No release on nyaa.si fits an episode you are missing right now." "" "")}}{{end}}
+
+  {{if .Unresolved}}
+  <h3>Still missing <span class="count">{{len .Unresolved}}</span></h3>
+  <ul class="plain">
+    {{range .Unresolved}}
+    <li><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a> episodes {{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}
+      <span class="muted">— {{.Reason}}</span></li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{if .Held}}
+  <h3>Held back by the download gates <span class="count">{{len .Held}}</span></h3>
+  <ul class="plain">
+    {{range .Held}}
+    <li><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a> episodes {{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}
+      <span class="badge">{{.Gate}}</span> <span class="muted">— {{.Reason}}{{if .Release}}: {{.Release}}{{end}}</span></li>
+    {{end}}
+  </ul>
+  {{end}}
+  <details>
+    <summary>{{len .Queries}} searches (budget {{.Budget}})</summary>
+    <ul class="plain">
+      {{range .Queries}}<li>{{.Purpose}}{{if .Text}}: <code>{{.Text}}</code>{{end}}{{if .User}} (user {{.User}}){{end}} — {{.Results}} results{{if .Error}} <span class="bad-text">{{.Error}}</span>{{end}}</li>{{end}}
+    </ul>
+  </details>
+{{end}}
+{{end}}
+</section>
+{{end}}

@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Recognition normalize cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "in", "level", "want"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "description": "Unique case name (subtest name)."},
+          "in": {"type": "string", "description": "Title passed to Normalize."},
+          "level": {"enum": ["minimal", "trigrams", "lookup", "full", "unknown"], "description": "Normalization level; unknown is an out-of-range level (behaves like lookup)."},
+          "want": {"type": "string", "description": "Expected result (may be empty)."}
+        }
+      }
+    }
+  }
+}

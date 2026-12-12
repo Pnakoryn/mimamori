@@ -1,0 +1,9 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<h1>Diagnostics</h1>
+<p class="muted">These pages explain why the engine did what it did.</p>
+<ul class="plain">
+  {{range .Data}}<li><a href="{{.Href}}">{{.Name}}</a> <span class="muted">— {{.About}}</span></li>{{end}}
+</ul>
+{{end}}
+{{template "base" .}}

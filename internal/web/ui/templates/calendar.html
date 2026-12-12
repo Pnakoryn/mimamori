@@ -1,0 +1,32 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Calendar</h1>
+<nav class="subnav" aria-label="Calendar view">
+  <a href="{{.WeekURL}}"{{if not .Month}} aria-current="page"{{end}}>Week</a>
+  <a href="{{.MonthURL}}"{{if .Month}} aria-current="page"{{end}}>Month</a>
+</nav>
+{{with .Notice}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+<nav class="week-nav" aria-label="Period">
+  <a class="btn" href="{{.PrevURL}}">{{icon "left"}} Previous {{.Unit}}</a>
+  {{if not .Current}}<a class="btn" href="{{.ThisURL}}">This {{.Unit}}</a>{{end}}
+  <a class="btn" href="{{.NextURL}}">Next {{.Unit}} {{icon "right"}}</a>
+  <div class="period"><h2 id="week-title">{{.Period}}</h2> <span class="muted small">times in UTC{{if .AllEstimated}} · dates estimated{{end}}</span></div>
+</nav>
+{{if .Month}}
+  {{if .Empty}}
+  {{template "emptyhelp" (list (printf "Nothing airs in %s." .Period) "No monitored series has a dated episode in this month." .NextURL "Next month")}}
+  {{else}}
+  {{template "calmonth" .}}
+  {{end}}
+{{else}}
+  {{if .Empty}}
+  {{template "emptyhelp" (list "Nothing airs this week." "No monitored series has a dated episode in this week." .NextURL "Next week")}}
+  {{else}}
+  {{template "guidedays" .PageGuide}}
+  {{end}}
+  {{if .Quiet}}<p class="muted small">Monitored series without a dated episode in this week: {{.Quiet}}.</p>{{end}}
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

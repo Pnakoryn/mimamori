@@ -1,0 +1,57 @@
+name: torrents already in qBittorrent are adopted, not added twice
+description: >
+  The last episode of Bocchi the Rock! and of SPY x FAMILY is missing. For Bocchi, qBittorrent
+  already holds the torrent with our tags (a crash between add and the database write): the
+  track step records it. For SPY x FAMILY the torrent is in qBittorrent with the mimamori tag
+  only, so Track cannot attribute it; the dispatcher recognises the picked info hash and
+  adopts it instead of adding it again. Either way nothing is added, and the next run
+  leaves it alone.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 11}
+  - {id: 140960, progress: 11}
+library:
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 01.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 02.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 03.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 04.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 05.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 06.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 07.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 08.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 09.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 10.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 11.mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] SPY x FAMILY - 12 (1080p) [ABCD1234].mkv"}
+qbit:
+  - {release: "Bocchi the Rock! - 12", state: downloading, progress: 0.4, seeds: 5, tags: [mimamori, mimamori-130003], save_path: /downloads/bocchi}
+  - {release: "SPY x FAMILY - 12", state: downloading, progress: 0.4, seeds: 5, tags: [mimamori], save_path: /downloads/spy}
+steps:
+  - name: orphans are adopted
+    expect:
+      track: {adopted: 1}
+      dispatch: {adopted: 1}
+      qbit_adds: []
+      downloads:
+        - {release: "Bocchi the Rock! - 12", state: downloading, series: 130003}
+        - {release: "SPY x FAMILY - 12", state: downloading, series: 140960}
+  - name: and left alone afterwards
+    advance: 30m
+    expect:
+      track: {}
+      picks: []
+      qbit_adds: []

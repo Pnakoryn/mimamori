@@ -1,0 +1,38 @@
+name: an airing show is followed episode by episode
+description: >
+  OSHI NO KO Season 3 airs (next episode 4 at first). Episodes 1-3 are out, the library holds
+  1. The run picks 2-3, a week later episode 4 appears on AniList and nyaa and only it is
+  picked; the already-added episodes are not added again.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 182587, airing: RELEASING, next_episode: 4}
+library:
+  - "[Oshi no Ko] 3rd Season/[SubsPlease] [Oshi no Ko] 3rd Season - 01 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 3}
+steps:
+  - name: week 1
+    expect:
+      inventory: {182587: "1"}
+      episodes_wanted: 2
+      picks:
+        - {series: 182587, episodes: "2", release: "- 02 ("}
+        - {series: 182587, episodes: "3", release: "- 03 ("}
+      dispatch: {added: 2}
+  - name: week 2
+    advance: 168h
+    set_anilist:
+      - {id: 182587, airing: RELEASING, next_episode: 5}
+    add_feeds:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 04 (1080p) [ABCD1234].mkv"}
+    expect:
+      episodes_wanted: 1
+      picks:
+        - {series: 182587, episodes: "4", release: "- 04 ("}
+      dispatch: {added: 1}
+  - name: nothing new
+    advance: 1h
+    expect:
+      picks: []
+      dispatch: {}

@@ -1,0 +1,34 @@
+name: library layout specials
+description: >
+  Specials/ and OVA/ folders resolve to the franchise's special or OVA entry on the list
+  (Re:Zero has one: its SP01 counts for the OVAs, Mob Psycho 100's Specials folder holds
+  the "Iyashi no Tabi" OVA); Extras/ and creditless OP/ED files are ignored and never
+  count. The tree is the fixture of internal/library/testdata/layouts/specials. The
+  library tests run it against the full catalog, where Re:Zero's file stays unknown
+  because the franchise has several special entries; with only the entries the user
+  follows it is placed.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 21507, progress: 0}
+  - {id: 101338, progress: 0}
+  - {id: 140439, progress: 0}
+  - {id: 109819, progress: 0}
+  - {id: 21355, progress: 0}
+  - {id: 108632, progress: 0}
+  - {id: 119661, progress: 0}
+  - {id: 163134, progress: 0}
+  - {id: 189046, progress: 0}
+  - {id: 100049, progress: 0}
+library_from: internal/library/testdata/layouts/specials/library
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        21355: "1"
+        21507: "1-2"
+        100049: "1-2"
+        109819: "1"
+      unknown: []
+      picks: []

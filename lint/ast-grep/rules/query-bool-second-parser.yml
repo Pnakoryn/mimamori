@@ -1,0 +1,9 @@
+id: query-bool-second-parser
+language: go
+severity: error
+message: Parse boolean query parameters with queryBool, not by comparing with "true".
+note: A guard that parses its input differently from the handler is a bypass (?delete_files=1).
+rule:
+  any:
+    - pattern: $R.URL.Query().Get($K) == "true"
+    - pattern: $R.URL.Query().Get($K) != "true"

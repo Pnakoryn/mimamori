@@ -1,0 +1,60 @@
+name: A Torznab indexer (Prowlarr) delivers what nyaa does not have, and its API key stays out of storage
+description: >
+  The optional Torznab source (a [[sources]] instance named prowlarr, type torznab) is an
+  indexer the user runs. Nyaa knows none of the wanted episodes, so the targeted search is
+  repeated at the indexer, which finds a public release (with a magnet link) and a private one
+  (only the indexer's download proxy, which wants the API key, can deliver it): the private
+  torrent is fetched through the source and uploaded as a file, and the stored release links
+  hold no API key. Later the indexer's latest feed, polled with the other feeds, delivers a new
+  episode. When the indexer is down the failure is reported without stopping the run.
+config:
+  groups: [SubsPlease]
+  torznab: true
+anilist:
+  - {id: 182587, airing: RELEASING, next_episode: 4}
+library:
+  - "[Oshi no Ko] 3rd Season/[SubsPlease] [Oshi no Ko] 3rd Season - 01 (1080p).mkv"
+torznab:
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 02 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 03 (1080p) [ABCD1234].mkv", private: true}
+steps:
+  - name: the list is synced
+    kind: sync
+  - name: a targeted search reaches the indexer, a private release comes through its proxy
+    kind: backfill
+    expect:
+      episodes_wanted: 2
+      picks:
+        - {series: 182587, episodes: "2", release: "- 02 (", source: prowlarr, reason: "the other sources left episodes uncovered"}
+        - {series: 182587, episodes: "3", release: "- 03 (", source: prowlarr}
+      # one search at nyaa (nothing), one at the indexer; its capabilities request is not counted
+      queries: 2
+      torznab_queries: 1
+      dispatch: {added: 2}
+      qbit_adds: ["- 02 (", "- 03 ("]
+      torznab_key_not_stored: true
+  - name: the indexer's latest feed delivers the new episode
+    advance: 168h
+    set_anilist:
+      - {id: 182587, airing: RELEASING, next_episode: 5}
+    add_torznab:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 04 (1080p) [ABCD1234].mkv"}
+    expect:
+      picks:
+        - {series: 182587, episodes: "4", release: "- 04 (", source: prowlarr, reason: "source: prowlarr (indexer: latest feed)"}
+      # nyaa's two feeds and the indexer's feed
+      queries: 3
+      torznab_queries: 1
+      dispatch: {added: 1}
+      torznab_key_not_stored: true
+  - name: the indexer is down, the failure is reported and the run goes on
+    advance: 168h
+    torznab_down: true
+    set_anilist:
+      - {id: 182587, airing: RELEASING, next_episode: 6}
+    add_torznab:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 05 (1080p) [ABCD1234].mkv"}
+    expect:
+      picks: []
+      errors: ["prowlarr", "503"]
+      dispatch: {}

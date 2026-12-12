@@ -1,0 +1,126 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "bulkbuttons"}}<button type="submit" name="action" value="skip">Skip</button>
+  <button type="submit" name="action" value="block">Block</button>
+  <button type="submit" name="action" value="redownload">Download again</button>
+  <label class="stacked">Reason <span class="muted small">(optional)</span>
+    <input name="reason" maxlength="200" value="{{.}}"></label>{{end}}
+{{define "content"}}
+{{with .Data}}
+<h1>Series</h1>
+{{with .FollowErr}}
+<section class="panel" id="follow">
+  <h2>Follow a show</h2>
+  {{template "followerr" .}}
+  <form method="post" action="/follow" class="inline-form">{{template "csrf" $.CSRF}}
+    <input type="hidden" name="namespace" value="{{.Namespace}}">
+    <label>ID <input name="id" value="{{.ID}}" aria-invalid="true" aria-describedby="follow-error"></label>
+    <button class="primary" type="submit">Follow</button>
+  </form>
+</section>
+{{end}}
+<div class="filterbar">
+  <form method="get" action="/series" role="search" class="inline-form">
+    <label>Search <input type="search" name="q" value="{{.Filter.Q}}" placeholder="Title"></label>
+    <input type="hidden" name="view" value="{{.View}}">
+    {{if .Filter.StatusParam}}<input type="hidden" name="status" value="{{.Filter.Status}}">{{end}}
+    {{if .Filter.Wanted}}<input type="hidden" name="wanted" value="1">{{end}}
+    {{with .Filter.Monitored}}<input type="hidden" name="monitored" value="{{.}}">{{end}}
+    <button type="submit">Search</button>
+  </form>
+  <nav class="chips" aria-label="List status">
+    {{range .Chips}}<a class="chip" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}} <span class="muted">{{.Count}}</span></a>
+    {{end}}
+  </nav>
+  <div class="chips" role="group" aria-label="Narrow the list">
+    {{range .Toggles}}<a class="chip" href="{{.Href}}"{{if .Current}} aria-current="true"{{end}}>{{if .Current}}{{icon "check"}}{{end}}{{.Label}} <span class="muted">{{.Count}}</span></a>
+    {{end}}
+  </div>
+</div>
+<p class="muted">{{len .Rows}} of {{.Total}} series · {{if .Filtered}}<a href="/series?view={{.View}}">Clear filters</a> · {{end}}View: <a href="{{.TableHref}}"{{if eq .View "table"}} aria-current="true"{{end}}>Table</a> · <a href="{{.CardsHref}}"{{if eq .View "cards"}} aria-current="true"{{end}}>Cards</a></p>
+{{if .Rows}}
+{{if eq .View "table"}}
+<form method="post" action="/ignore" id="bulk">{{template "csrf" $.CSRF}}<input type="hidden" name="back" value="{{.ListBack}}">
+<table class="stack-sm dense">
+  <thead><tr><th><span class="sr-only">Select</span></th><th>Title</th><th>List</th><th>Progress</th><th>Wanted</th><th>Folder</th><th></th></tr></thead>
+  <tbody>
+  {{range .Cards}}
+  <tr>
+    <td class="pick"><label class="hit"><input type="checkbox" name="series" value="{{.ID}}"{{if $.Data.Bulk.Ticked .ID}} checked{{end}} aria-label="Select {{.Title}}"></label></td>
+    <td data-label="Title" class="grow main"><span class="fit"><a class="cut" href="/series/{{.ID}}" title="{{.Title}}">{{.Title}}</a>
+      <span class="muted small">{{.Format}}{{if .SeasonYear}} · {{derefInt .SeasonYear}}{{end}}</span></span></td>
+    <td class="short" data-label="List">{{with .ListStatus}}{{listStatus .}}{{else}}<span class="muted">–</span>{{end}}</td>
+    <td class="short" data-label="Progress">{{template "epbar" .Bar}}</td>
+    <td data-label="Wanted">{{if .WantedCount}}<span class="badge wanted">{{.WantedCount}}</span> <span class="muted small">{{.WantedRanges}}</span>{{else}}<span class="muted">–</span>{{end}}</td>
+    <td data-label="Folder" class="grow">{{if .FolderPath}}<span class="fit"><code class="cut" title="{{derefStr .FolderPath}}">{{derefStr .FolderPath}}</code>{{if .FolderLocked}} <span class="badge">{{icon "lock"}}locked</span>{{end}}</span>{{else}}<span class="muted">unmapped</span>{{end}}</td>
+    <td>{{if .Attention}}<span class="badge warn" title="{{join .Attention "; "}}">{{icon "warn"}}needs attention</span> {{end}}{{if not .Monitored}}<span class="badge">not monitored</span>{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{with index .Bulk.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+<fieldset class="bulk" data-bulk{{if not .Bulk.Series}} disabled{{end}}>
+  <legend class="sr-only">Change the selected series</legend>
+  <p class="actions"><span class="muted small">Selected series (each is one season): <span data-bulk-count>{{len .Bulk.Series}} selected</span></span>
+    {{template "bulkbuttons" .Bulk.Reason}}</p>
+</fieldset>
+{{if not .Bulk.Series}}<noscript><p class="actions"><span class="muted small">Selected series (each is one season):</span>
+  {{template "bulkbuttons" .Bulk.Reason}}</p></noscript>{{end}}
+<script src="/static/bulk.js{{$.Asset}}" defer></script>
+</form>
+{{else}}
+<ul class="cards">
+  {{/* The first four covers fill the first screen (one is the LCP at 400 px): loaded at once; the rest lazily. */}}
+  {{range $i, $_ := .Cards}}
+  <li class="card panel">
+    <a class="card-cover" href="/series/{{.ID}}" tabindex="-1" aria-hidden="true">{{if .Cover}}<img src="{{.Cover}}" alt=""{{if ge $i 4}} loading="lazy" decoding="async"{{end}} width="230" height="345">{{else}}<div class="cover ph">{{initial .Title}}</div>{{end}}</a>
+    <div class="card-body">
+      <a class="card-title" href="/series/{{.ID}}" title="{{.Title}}">{{.Title}}</a>
+      <div class="card-meta">
+        <span class="muted small">{{.Format}}{{if .SeasonYear}} · {{derefInt .SeasonYear}}{{end}}</span>
+        {{if .Badge}}<span class="badge {{.BadgeTone}}"{{if .BadgeTitle}} title="{{.BadgeTitle}}"{{end}}>{{toneIcon .BadgeTone}}{{.Badge}}</span>{{end}}
+      </div>
+      {{template "epbar" .Bar}}
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+{{if gt .Pages 1}}<nav class="chips" aria-label="Pages">
+  {{with .PrevHref}}<a class="chip" href="{{.}}" rel="prev">Previous</a>{{end}}
+  <span class="muted">Page {{.Page}} of {{.Pages}}</span>
+  {{with .NextHref}}<a class="chip" href="{{.}}" rel="next">Next</a>{{end}}
+</nav>{{end}}
+{{else if .Filtered}}{{template "emptyhelp" (list "No series match." "No series in your list fits the search and the filters." (printf "/series?view=%s" .View) "Clear filters")}}
+{{else}}{{template "emptyhelp" (list "No series match." "Your list has no series with this status." "" "")}}{{end}}
+{{if .Filter.Q}}<p>Not in your list? <a href="{{.FindHref}}">Look for "{{.Filter.Q}}" among shows to follow</a></p>
+{{else}}<p class="muted small">To follow a new show, search for its title.</p>{{end}}
+{{if .SearchErr}}<p class="alert bad" role="alert">{{icon "x"}}{{.SearchErr}}</p>
+{{else if and .Searched (not .Hits) .Found}}{{template "emptyhelp" (list "Every match is already in your list." "AniList found only shows you already have." "" "")}}
+{{else if and .Searched (not .Hits)}}{{template "emptyhelp" (list (printf "Nothing found on AniList for %s." .Q) "Try another spelling or the original title." "" "")}}{{end}}
+{{if .Hits}}
+<section class="panel" id="catalog">
+  <h2>Not in your catalog yet</h2>
+  <ul class="plain">
+    {{range .Hits}}
+    <li>{{.Title}} <span class="muted small">{{.Meta}}</span>
+      {{if not $.Data.Follow.Can}}<span class="muted small">{{$.Data.Follow.Reason}} <a href="/settings/lists">Settings, Lists</a></span>
+      {{else if .ID}}<form method="post" action="/follow" class="inline">{{template "csrf" $.CSRF}}<input type="hidden" name="namespace" value="{{$.Data.Follow.NS}}"><input type="hidden" name="id" value="{{.ID}}"><button class="primary" type="submit">Follow</button></form>
+      {{else}}<span class="muted small">No {{$.Data.Follow.NS}} ID known for this show.</span>{{end}}</li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+<details class="confirm">
+  <summary>Specials, OVAs and movies of every series</summary>
+  <form method="post" action="/ignore" class="inline-form">{{template "csrf" $.CSRF}}
+    <input type="hidden" name="back" value="{{.ListBack}}">
+    <input type="hidden" name="specials" value="1">
+    <span>Changes the specials, OVAs and movies of {{.Specials}} series. You see what will change and confirm once more before anything is applied.</span>
+    <button type="submit" name="action" value="skip">Skip specials of {{.Specials}} series</button>
+    <button type="submit" name="action" value="block">Block specials of {{.Specials}} series</button>
+    <button type="submit" name="action" value="redownload">Download specials of {{.Specials}} series again</button>
+  </form>
+</details>
+{{end}}
+{{end}}
+{{template "base" .}}

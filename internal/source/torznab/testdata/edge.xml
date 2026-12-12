@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
+  <channel>
+    <title>hand-written edge cases</title>
+    <item>
+      <title>magnet only, base32 infohash</title>
+      <link>magnet:?xt=urn:btih:AERUKZ4JVPG66AJDIVTYRRK54ABRM2DR&amp;dn=base32</link>
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="peers" value="12" />
+    </item>
+    <item>
+      <title>hash only in the magnet attribute, newznab namespace</title>
+      <guid>https://tracker.example/t/3</guid>
+      <link>http://prowlarr.example:9696/3/download?apikey=REPLACE_ME&amp;link=Mw</link>
+      <newznab:attr name="magneturl" value="magnet:?xt=urn:btih:1111111111111111111111111111111111111111" />
+      <newznab:attr name="seeders" value="1" />
+    </item>
+    <item>
+      <title>no info hash at all</title>
+      <link>http://prowlarr.example:9696/3/download?apikey=REPLACE_ME&amp;link=NA</link>
+      <torznab:attr name="seeders" value="99" />
+    </item>
+    <item>
+      <title></title>
+      <link>http://prowlarr.example:9696/3/download?link=NQ</link>
+      <torznab:attr name="infohash" value="2222222222222222222222222222222222222222" />
+    </item>
+    <item>
+      <title>duplicate hash, fewer seeders</title>
+      <link>http://prowlarr.example:9696/3/download?link=Ng</link>
+      <torznab:attr name="infohash" value="3333333333333333333333333333333333333333" />
+      <torznab:attr name="seeders" value="2" />
+    </item>
+    <item>
+      <title>duplicate hash, more seeders, a bad date</title>
+      <pubDate>yesterday</pubDate>
+      <link>http://prowlarr.example:9696/3/download?link=Nw</link>
+      <torznab:attr name="infohash" value="3333333333333333333333333333333333333333" />
+      <torznab:attr name="seeders" value="40" />
+    </item>
+  </channel>
+</rss>

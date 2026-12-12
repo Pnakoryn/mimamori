@@ -1,0 +1,62 @@
+id: ui-css-colour-literal
+snapshots:
+  '.a :root { --tone: #fff; }':
+    labels:
+    - source: '#fff'
+      style: primary
+      start: 19
+      end: 23
+  '.a { --tone: #fff; }':
+    labels:
+    - source: '#fff'
+      style: primary
+      start: 13
+      end: 17
+  '.a { background: rgb(1 2 3); }':
+    labels:
+    - source: rgb(1 2 3)
+      style: primary
+      start: 17
+      end: 27
+    - source: rgb
+      style: secondary
+      start: 17
+      end: 20
+  '.a { border: var(--bw) solid red; }':
+    labels:
+    - source: red
+      style: primary
+      start: 29
+      end: 32
+  '.a { color: #abc; }':
+    labels:
+    - source: '#abc'
+      style: primary
+      start: 12
+      end: 16
+  '.a { color: White; }':
+    labels:
+    - source: White
+      style: primary
+      start: 12
+      end: 17
+  '.a { color: hsl(10 20% 30%); }':
+    labels:
+    - source: hsl(10 20% 30%)
+      style: primary
+      start: 12
+      end: 27
+    - source: hsl
+      style: secondary
+      start: 12
+      end: 15
+  '@media (max-width: 40rem) { .a { outline-color: oklch(0.7 0.1 30); } }':
+    labels:
+    - source: oklch(0.7 0.1 30)
+      style: primary
+      start: 48
+      end: 65
+    - source: oklch
+      style: secondary
+      start: 48
+      end: 53

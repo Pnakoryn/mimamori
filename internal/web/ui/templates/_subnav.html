@@ -1,0 +1,20 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The Settings tabs follow docs/adr/0004-ui-tiers.md §4: one row per group of settingsTabs
+     (settings_tabs.go), led by the group's name. The argument is the key of the current page. */}}
+{{define "settingsnav"}}
+{{$cur := settingsTab .}}
+{{range settingsGroups}}
+<nav class="subnav subnav-group" aria-label="Settings: {{.Label}}">
+  <span class="subnav-label">{{.Label}}</span>
+  {{range .Tabs}}<a href="{{.Path}}"{{if eq .Key $cur}} aria-current="page"{{end}}>{{.Title}}</a>
+  {{end}}
+</nav>
+{{end}}
+{{if or (eq . "groups") (eq . "rules")}}
+<nav class="subnav" aria-label="Quality">
+  <a href="/settings/quality">Presets</a>
+  <a href="/groups"{{if eq . "groups"}} aria-current="page"{{end}}>Group priority</a>
+  <a href="/rules"{{if eq . "rules"}} aria-current="page"{{end}}>Rules</a>
+</nav>
+{{end}}
+{{end}}

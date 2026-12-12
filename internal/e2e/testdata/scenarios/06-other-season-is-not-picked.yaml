@@ -1,0 +1,18 @@
+name: releases of another season or show are not picked
+description: >
+  Only SPY x FAMILY Season 2 is on the list. nyaa has episodes of season 1 (named
+  "SPY x FAMILY - 05") and an unrelated show. None of them may be picked
+  as an episode of season 2.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 158927}
+feeds:
+  - {title: "[SubsPlease] SPY x FAMILY - 05 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Totally Different Show - 02 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] SPY x FAMILY Season 2 - 07 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 158927, episodes: "7", release: "Season 2 - 07"}

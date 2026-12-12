@@ -1,0 +1,95 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The two signature parts of the dashboard (docs/UI.md): the status line and the week guide. */}}
+
+{{/* The status block, status by exception: an alert for each problem the owner fixes (a failed doctor check,
+     a failed run), then one quiet line: the verdict, the last check, the next check. Argument: a statusData.
+     /ui/health answers with the whole block every 60 s; the links carry ids (prefixed with the block's) so htmx keeps
+     the focus on them. Only the dashboard's block (ID "status") refreshes; the styleguide's samples stay still.
+     Only the page's block asks on load: an answer of /ui/health that asked on load too would replace itself
+     without end. That first request carries ?first=1: its answer also says what is not working, once, in the live
+     region #status-say outside the block (statussay). The block itself carries no live role: htmx replaces it every
+     minute, and a replaced alert would be announced again each time. */}}
+{{define "status"}}
+<div id="{{.ID}}"{{if eq .ID "status"}} hx-get="/ui/health{{if not .Fresh}}?first=1{{end}}" hx-trigger="{{if not .Fresh}}load, {{end}}every 60s, refresh" hx-swap="outerHTML"{{end}}>
+  {{with .Fails}}
+  <div class="alert bad">{{toneIcon "bad"}}
+    {{- if eq (len .) 1}}{{with index . 0}}<strong>{{.Name}}</strong> is not working.{{with .Hint}} {{.}}{{end}} <a id="{{$.ID}}-fix-0" href="{{.Link}}">{{.Label}}</a>{{end}}
+    · <a id="{{$.ID}}-doctor" href="/doctor">All checks</a>
+    {{- else}}{{len .}} things are not working:
+    <ul class="plain tight">
+      {{range $i, $f := .}}<li><strong>{{.Name}}</strong> is not working.{{with .Hint}} {{.}}{{end}} <a id="{{$.ID}}-fix-{{$i}}" href="{{.Link}}">{{.Label}}</a></li>{{end}}
+    </ul>
+    <a id="{{$.ID}}-doctor" href="/doctor">All checks</a>{{end}}
+  </div>
+  {{end}}
+  {{if .RunFailed}}
+  <div class="alert bad">{{toneIcon "bad"}}The last check failed <span title="{{ts .At}}">{{ago .At}}</span>. <a id="{{$.ID}}-run-failed" href="/runs/{{.Run.ID}}">See what happened</a></div>
+  {{end}}
+  <p class="runline">
+    {{if not .Alerted}}{{if not .Known}}<span>Checking the connections…</span>
+    {{else if .Warns}}<a id="{{$.ID}}-doctor" href="/doctor">{{.Warns}} warning{{if ne .Warns 1}}s{{end}}</a>
+    {{else}}<span>{{icon "check"}}All fine</span>{{end}}{{end}}
+    {{with .Run}}{{if eq .Status "running"}}<span>checking now <span class="badge info">{{toneIcon "info"}}running</span></span>
+    {{else}}<span class="nowrap">last check <a id="{{$.ID}}-run" href="/runs/{{.ID}}" title="{{ts $.At}}"><b>{{ago $.At}}</b></a></span>{{end}}
+    {{else}}<span>no check yet</span>{{end}}
+    {{if .HasNext}}<span class="runline-next" title="{{ts .NextAt}}">next check <b>{{until .NextAt}}</b></span>{{end}}
+  </p>
+</div>
+{{end}}
+
+{{/* The live region of the status block: in the page at load, empty, outside #status. The answer to the page's
+     first /ui/health request fills it when something is not working. Argument: a statusData; the page's (Say
+     false) renders it empty. The fill is hx-swap-oob="innerHTML", not "true" (outerHTML): that would replace the
+     region with a new node that already holds the text, and a new live region is not reliably announced. */}}
+{{define "statussay"}}
+<p id="status-say" class="sr-only" role="status"{{if .Say}} hx-swap-oob="innerHTML"{{end}}>
+  {{- if .Say}}{{with .Fails}}{{if eq (len .) 1}}{{(index . 0).Name}} is not working.{{else}}{{len .}} things are not working: {{range $i, $f := .}}{{if $i}}, {{end}}{{$f.Name}}{{end}}.{{end}}{{end}}
+  {{- if .RunFailed}}{{if .Fails}} {{end}}The last check failed.{{end}}{{end -}}
+</p>
+{{end}}
+
+{{/* The week guide: today and the six days after it, today first and marked, a "now" line at the render time. From
+     40rem seven joined day columns (scrolling sideways in their own box when they do not fit), below that an agenda
+     list from the same markup. Argument: a calendarData. */}}
+{{define "guide"}}
+<section class="guide" id="week">
+  <div class="guide-head">
+    <h2 id="week-title">Next 7 days <span class="muted small">{{.Start.Format .StartLayout}} – {{.End.Format "2 Jan"}}, times in UTC</span></h2>
+    <a class="small" href="/calendar">Full calendar {{icon "right"}}</a>
+  </div>
+  {{if .Empty}}
+  {{template "emptyhelp" (list "Nothing airs in the next 7 days." "No monitored series has a dated episode in the next 7 days." "/calendar" "Open the calendar")}}
+  {{else}}
+  {{template "guidedays" (.Guide 4)}}
+  {{end}}
+</section>
+{{end}}
+
+{{/* The days of the week guide in their scroll box. A day shows at most .Limit entries (0: all) and a link to the
+     calendar for the rest; a day without one has the class "empty" and says so only to a screen reader (and, today,
+     in the agenda list). On the calendar page (.Page) each day has the id "day-YYYY-MM-DD" and each entry a muted
+     line with its Detail. Argument: a guideView. */}}
+{{define "guidedays"}}
+<div class="guide-scroll" role="region" aria-labelledby="week-title" tabindex="0">
+  <ol class="guide-days">
+    {{range $day := .Days}}{{$shown := .Shown $.Limit}}
+    <li class="guide-day{{if .Past}} past{{end}}{{if not .Entries}} empty{{end}}"{{if $.Page}} id="day-{{.Date.Format "2006-01-02"}}"{{end}}{{if .Today}} aria-current="date"{{end}}>
+      <h3>{{.Date.Format "Mon 2"}}{{if .Today}} <span class="guide-today">today</span>{{end}}</h3>
+      <div class="guide-slots">
+        {{range $i, $e := $shown}}
+        {{if and $day.Today (eq $i $day.NowAt)}}{{template "guidenow" $.Now}}{{end}}
+        {{template "slot" $e}}
+        {{if $.Page}}{{with $e.DetailFor $.AllEstimated}}<p class="muted small">{{.}}</p>{{end}}{{end}}
+        {{end}}
+        {{if and .Today (ge .NowAt (len $shown))}}{{template "guidenow" $.Now}}{{end}}
+        {{if not .Entries}}<span class="sr-only">Nothing airs{{if .Today}} today{{end}}</span>{{end}}
+        {{with .More $.Limit}}{{$date := $day.Date.Format "2006-01-02"}}<a class="small" href="/calendar?week={{$date}}#day-{{$date}}">{{.}} more</a>{{end}}
+      </div>
+    </li>
+    {{end}}
+  </ol>
+</div>
+{{end}}
+
+{{/* Decoration: "today" in the day's heading says the same in words. Argument: the render time. */}}
+{{define "guidenow"}}<p class="guide-now" aria-hidden="true">now {{.Format "15:04"}}</p>{{end}}

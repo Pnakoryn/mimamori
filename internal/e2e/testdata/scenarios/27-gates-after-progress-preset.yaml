@@ -1,0 +1,62 @@
+name: the list-progress gate behaves alike however it is set
+description: >
+  The list-progress gate is on, but off for OSHI NO KO Season 3. Bocchi the
+  Rock! has 1-3 on disk and list progress 5: 4-5 are held back by the list-progress gate,
+  6-12 are picked. OSHI NO KO (progress 2) wants all of 1-3. A week later the progress moves
+  on: the reason follows it and only the new episode 4 of OSHI NO KO is picked. The same
+  steps run with the gates set in the config file, through the API or per series: all of them
+  must behave exactly alike.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 5}
+  - {id: 182587, progress: 2, airing: RELEASING, next_episode: 4}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 3}
+variants:
+  - name: config file
+    gates: {list_progress: {enabled: true}}
+    series_gates: {182587: {list_progress: {enabled: false}}}
+  - name: stored through the API
+    stored_gates: {list_progress: {enabled: true}}
+    series_gates: {182587: {list_progress: {enabled: false}}}
+  - name: per series only
+    series_gates: {130003: {list_progress: {enabled: true}}}
+steps:
+  - name: first run
+    expect:
+      episodes_wanted: 10
+      episodes_held: 2
+      held:
+        - {series: 130003, episodes: "4-5", gate: list_progress, reason: "at or before list progress 5"}
+      picks:
+        - {series: 130003, episodes: "6", release: "Rock! - 06"}
+        - {series: 130003, episodes: "7", release: "Rock! - 07"}
+        - {series: 130003, episodes: "8", release: "Rock! - 08"}
+        - {series: 130003, episodes: "9", release: "Rock! - 09"}
+        - {series: 130003, episodes: "10", release: "Rock! - 10"}
+        - {series: 130003, episodes: "11", release: "Rock! - 11"}
+        - {series: 130003, episodes: "12", release: "Rock! - 12"}
+        - {series: 182587, episodes: "1", release: "Season - 01"}
+        - {series: 182587, episodes: "2", release: "Season - 02"}
+        - {series: 182587, episodes: "3", release: "Season - 03"}
+      dispatch: {added: 10}
+  - name: a week later
+    advance: 168h
+    set_anilist:
+      - {id: 130003, progress: 9}
+      - {id: 182587, progress: 3, airing: RELEASING, next_episode: 5}
+    add_feeds:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 04 (1080p) [ABCD1234].mkv"}
+    expect:
+      episodes_wanted: 1
+      held:
+        - {series: 130003, episodes: "4-5", gate: list_progress, reason: "at or before list progress 9"}
+      picks:
+        - {series: 182587, episodes: "4", release: "Season - 04"}
+      dispatch: {added: 1}

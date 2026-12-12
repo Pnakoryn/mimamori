@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="1.0" title="Prowlarr" strapline="Torznab proxy" email="" url="https://prowlarr.example/" image="https://prowlarr.example/logo.png" />
+  <limits max="100" default="100" />
+  <retention days="0" />
+  <registration available="no" open="no" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid" />
+    <movie-search available="yes" supportedParams="q,imdbid,tmdbid,traktid" />
+    <music-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies">
+      <subcat id="2020" name="Movies/Other" />
+      <subcat id="2040" name="Movies/HD" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5030" name="TV/SD" />
+      <subcat id="5040" name="TV/HD" />
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+  </categories>
+</caps>

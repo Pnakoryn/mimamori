@@ -1,0 +1,15 @@
+{
+ "data": [
+  {
+   "id": "424242",
+   "type": "users",
+   "links": {"self": "https://kitsu.io/api/edge/users/424242"},
+   "attributes": {"name": "example-user", "slug": "example-user"}
+  }
+ ],
+ "meta": {"count": 1},
+ "links": {
+  "first": "https://kitsu.io/api/edge/users?filter%5Bself%5D=true&page%5Blimit%5D=10&page%5Boffset%5D=0",
+  "last": "https://kitsu.io/api/edge/users?filter%5Bself%5D=true&page%5Blimit%5D=10&page%5Boffset%5D=0"
+ }
+}

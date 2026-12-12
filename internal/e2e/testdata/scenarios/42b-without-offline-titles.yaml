@@ -1,0 +1,19 @@
+name: without the offline database the library folder stays unidentified
+description: >
+  The control of scenario 42: without the offline database the library folder "Frieren Reise
+  ohne Ende" is not a name AniList lists, so it stays unidentified and no episode counts as
+  present.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 154587}
+offline: []
+library:
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 01.mkv"
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 02.mkv"
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 03.mkv"
+steps:
+  - dry_run: true
+    expect:
+      steps: {sync: ok, scan: ok}
+      inventory: {154587: ""}

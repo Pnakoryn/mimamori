@@ -1,0 +1,70 @@
+name: skipped episodes stay out and come back when requested again
+description: >
+  Bocchi the Rock! lacks episodes 9-12 and all four are in the feed. The user skips 9-10
+  ("not interested") and blocks 11 ("never"): only 12 is planned, and the plan says why the
+  others are held back (the ledger gate, with the user's reason). The skip does not expire
+  and survives later runs. "Download again" makes 9 and 10 wanted (a block is lifted only by
+  asking for that episode itself), then 11.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 8}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 9, to: 12}
+steps:
+  - name: list and library synced
+    dry_run: true
+  - name: skip 9-10, block 11
+    dry_run: true
+    set_ledger:
+      - {series: 130003, episodes: "9-10", state: skipped, reason: "not interested"}
+      - {series: 130003, episodes: "11", state: blocked, reason: "never"}
+    expect:
+      episodes_wanted: 1
+      picks:
+        - {series: 130003, episodes: "12", release: "Bocchi the Rock! - 12"}
+      held:
+        - {series: 130003, episodes: "9-10", gate: ledger, reason: "skipped (user: not interested)"}
+        - {series: 130003, episodes: "11", gate: ledger, reason: "blocked (user: never)"}
+      ledger: {130003: {on_disk: "1-8", skipped: "9-10", blocked: "11"}}
+      history:
+        - {series: 130003, episode: 9, from: none, to: skipped, actor: user, reason: "not interested"}
+        - {series: 130003, episode: 11, from: none, to: blocked, actor: user, reason: "never"}
+  - name: still held a week later
+    dry_run: true
+    advance: 168h
+    expect:
+      episodes_wanted: 1
+      picks:
+        - {series: 130003, episodes: "12", release: "Bocchi the Rock! - 12"}
+      ledger: {130003: {on_disk: "1-8", skipped: "9-10", blocked: "11"}}
+  - name: download again for 9-10
+    dry_run: true
+    set_ledger:
+      - {series: 130003, episodes: "9-10", state: wanted, reason: "download again"}
+    expect:
+      episodes_wanted: 3
+      picks:
+        - {series: 130003, episodes: "9", release: "Bocchi the Rock! - 09"}
+        - {series: 130003, episodes: "10", release: "Bocchi the Rock! - 10"}
+        - {series: 130003, episodes: "12", release: "Bocchi the Rock! - 12"}
+      held:
+        - {series: 130003, episodes: "11", gate: ledger, reason: "blocked"}
+      history:
+        - {series: 130003, episode: 9, from: skipped, to: wanted, actor: user, reason: "download again"}
+  - name: the block is lifted for 11
+    dry_run: true
+    set_ledger:
+      - {series: 130003, episodes: "11", state: wanted, reason: "download again"}
+    expect:
+      episodes_wanted: 4
+      held: []

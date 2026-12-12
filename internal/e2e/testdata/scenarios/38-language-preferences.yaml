@@ -1,0 +1,31 @@
+name: subs over dubs by default, even from the preferred group (Saga of Tanya the Evil)
+description: >
+  The owner's first real plan took the English dub of Saga of Tanya the Evil Season 2 episode 1,
+  because Yameii was the only group that matched on the priority list. With the default language
+  preferences (prefer sub, allow dual audio, avoid dub-only) the subbed release wins although the
+  dub group is first on the priority list; the dual-audio release is second and the dub last, each
+  decision naming the reason ("ranked lower: English dub"). With only the dub on offer for episode
+  2 the dub is still picked: avoided, not rejected.
+config:
+  groups: [Yameii, AnoZu, SubsPlease]
+  resolution: ["1080p", "720p"]
+anilist:
+  - {id: 135865, progress: 0}
+feeds:
+  - {title: "[Yameii] Saga of Tanya the Evil - S02E01 v2 [English Dub] [CR WEB-DL 1080p H264 AAC] [A1B2C3D4]", seeders: 90}
+  - {title: "[AnoZu] Saga of Tanya the Evil - S02E01 [1080p x265 10bit] [Dual-Audio]", seeders: 60}
+  - {title: "[SubsPlease] Saga of Tanya the Evil S2 - 01 (1080p) [ABCD1234].mkv", seeders: 40}
+  - {title: "[Yameii] Saga of Tanya the Evil - S02E02 [English Dub] [CR WEB-DL 1080p H264 AAC] [B1B2C3D4]", seeders: 90}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 135865, episodes: "1", release: "[SubsPlease] Saga of Tanya the Evil S2 - 01"}
+        - {series: 135865, episodes: "2", release: "[Yameii] Saga of Tanya the Evil - S02E02 [English Dub]"}
+      unresolved:
+        - {series: 135865, episodes: "3-12"}
+      decisions:
+        - {release: "[SubsPlease] Saga of Tanya the Evil S2 - 01", verdict: picked, reason: "audio: original audio with subtitles vs dual audio"}
+        - {release: "[AnoZu] Saga of Tanya the Evil - S02E01", verdict: skipped, reason: "ranked lower: dual audio"}
+        - {release: "[Yameii] Saga of Tanya the Evil - S02E01 v2", verdict: skipped, reason: "ranked lower: English dub"}
+        - {release: "[Yameii] Saga of Tanya the Evil - S02E02", verdict: picked}

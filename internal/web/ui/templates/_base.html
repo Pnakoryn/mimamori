@@ -1,0 +1,72 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "csrf"}}{{if .}}<input type="hidden" name="csrf_token" value="{{.}}">{{end}}{{end}}
+{{define "followerr"}}<p class="alert bad" role="alert" id="follow-error">{{icon "x"}}{{.Msg}}{{if .Connections}} <a href="/settings/lists">Settings, Lists</a>.{{end}}</p>{{end}}
+
+{{/* The "finished watching" prompt of a finishedRow: the score and the two buttons. */}}
+{{define "completeform"}}
+<div class="inline-form">
+  <form method="post" action="/series/{{.SeriesID}}/complete" class="inline-form">
+    {{template "csrf" .CSRF}}<input type="hidden" name="from" value="{{.From}}">
+    <label>{{.Label}}
+      <input type="number" name="score" min="0"{{if .Max}} max="{{.Max}}"{{end}} step="{{.Step}}" inputmode="decimal" value="{{.Score}}"{{fieldattr .Errs "score"}}>
+      {{fielderr .Errs "score"}}
+      <small>Leave empty to keep your current score.</small></label>
+    <button class="primary" type="submit">Mark completed</button>
+  </form>
+  <form method="post" action="/series/{{.SeriesID}}/complete/dismiss" class="inline-form">
+    {{template "csrf" .CSRF}}<input type="hidden" name="from" value="{{.From}}">
+    <button type="submit">Not now</button>
+  </form>
+</div>
+{{end}}
+
+{{define "base"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+{{if .HTMX}}<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true}'>{{end}}
+<title>{{if .Title}}{{.Title}} · {{end}}mimamori</title>
+<link rel="stylesheet" href="/static/app.css{{.Asset}}">
+<link rel="icon" href="/static/favicon.svg{{.Asset}}" type="image/svg+xml">
+{{/* Only the pages with hx- attributes load htmx (htmxPages in ui.go). */}}
+{{if .HTMX}}<script src="/static/htmx.min.js{{.Asset}}" defer></script>{{end}}
+<script src="/static/details.js{{.Asset}}" defer></script>
+<script src="/static/submit.js{{.Asset}}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+{{/* The frame: a rail on the left from 40rem, a bar with the burger below (static/app.css, "Frame").
+     The mark is a row of episode cells, the one being fetched in the action colour, under its arrow. */}}
+<div class="shell">
+<header class="frame">
+  <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path class="m-eye" d="M2 8.5C5 3.5 8.5 2 12 2s7 1.5 10 6.5C19 13.5 15.5 15 12 15S5 13.5 2 8.5Z"/><circle class="m-hot" cx="12" cy="8.5" r="3"/><rect class="m-ink" x="1" y="18" width="4.5" height="4"/><rect class="m-ink" x="7" y="18" width="4.5" height="4"/><rect class="m-ink" x="13" y="18" width="4.5" height="4"/><rect class="m-hot" x="19" y="18" width="4.5" height="4"/></svg><span class="wordmark">mimamori</span></a>
+  {{if ne .Nav "login"}}
+  <button type="button" class="nav-burger" popovertarget="site-menu" aria-label="Menu">{{icon "menu"}}</button>
+  {{/* Below 40rem a popover under the bar; from 40rem the rail's column (static/app.css overrides the UA popover styles). */}}
+  <div id="site-menu" popover>
+  <nav aria-label="Main">
+    {{$nav := .Nav}}
+    {{range .Items}}{{if or (ne .Key "approvals") (eq $.Mode "approve") $.Pending}}<a href="{{.Href}}"{{if eq .Key $nav}} aria-current="page"{{end}}>{{.Label}}{{if and (eq .Key "approvals") $.Pending}} <span class="count{{if ne $.Mode "dry_run"}} hot{{end}}">{{$.Pending}}</span>{{end}}</a>{{end}}{{end}}
+  </nav>
+  {{if .CanOut}}
+  <div class="frame-end"><form method="post" action="/logout" class="logout">{{template "csrf" .CSRF}}<button class="link" type="submit">Log out</button></form></div>
+  {{end}}
+  </div>
+  {{end}}
+</header>
+<div class="shell-main">
+{{if .Space}}<div class="alert banner warn" role="alert">{{icon "warn"}}<span><strong>Low disk space.</strong> {{.Space}}. New downloads are paused until space recovers.</span></div>{{end}}
+{{if .DryRun}}<div class="alert banner" role="status">{{icon "info"}}<span><strong>Dry run is on.</strong> Runs plan and record decisions, but nothing is sent to the download client.</span></div>
+{{else if eq .Mode "approve"}}<div class="alert banner" role="status">{{icon "info"}}<span><strong>Approve mode.</strong> Runs queue their picks; nothing is downloaded until you approve it. <a href="/approvals">{{if .Pending}}{{.Pending}} waiting{{else}}Open the queue{{end}}</a></span></div>{{end}}
+<main id="main"{{if .Measure}} class="measure"{{end}}>
+{{if and .Msg (not .Placed)}}<p class="alert ok" role="status" id="flash">{{icon "check"}}{{.Msg}}</p>{{end}}
+{{if and .Err (not .Placed)}}<p class="alert bad" role="alert">{{icon "x"}}{{.Err}}</p>{{end}}
+{{template "content" .}}
+</main>
+<footer>mimamori {{.Version}} · <a href="/diagnostics">Diagnostics</a></footer>
+</div>
+</div>
+</body>
+</html>{{end}}

@@ -1,0 +1,43 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Overview: a status page, one row per configured service with the badge of its last test
+     (conn_state.go; no test runs on render), its test and a link to its card on its page. The cards are in
+     _connections.html. */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Overview</h1>
+{{template "settingsnav" "overview"}}
+{{template "restartnotice" $}}
+<p class="muted">The state of every service this one talks to. Each row links to the page where it is set up.</p>
+{{if .Rows}}
+<table class="stack-sm">
+  <thead><tr><th>Service</th><th>Kind</th><th>State</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr>
+    <td data-label="Service">{{.Title}}{{with .Detail}}<br><code class="muted small">{{.}}</code>{{end}}</td>
+    <td data-label="Kind">{{.KindLabel}}</td>
+    <td data-label="State"><span class="badge {{.Tone}}">{{.Status}}</span></td>
+    <td data-label="Actions">
+      {{if .CanTest}}
+      <form method="post" action="/settings/connections/test/{{.Group}}" class="inline-form">
+        {{template "csrf" .CSRF}}
+        <button type="submit" hx-post="/settings/connections/test/{{.Group}}" hx-disabled-elt="this" hx-target="#test-{{.ID}}" hx-swap="innerHTML" aria-label="Test {{.Title}}">Test</button>
+      </form>
+      {{end}}
+      <a href="{{.Link}}">Open {{.PageTitle}}</a>
+      <div id="test-{{.ID}}" aria-live="polite">{{template "conntest" .}}</div>
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+{{template "emptyhelp" (list "No service is set up." "The setup connects your anime list, a download client and the release sources." "/setup" "Run the setup")}}
+{{end}}
+<p><a href="/doctor">Run all checks</a></p>
+<p id="mode" class="muted">Mode: {{if eq .Mode "dry_run"}}dry run{{else}}{{.Mode}}{{end}} · <a href="/settings/downloads#dry-run">change</a></p>
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

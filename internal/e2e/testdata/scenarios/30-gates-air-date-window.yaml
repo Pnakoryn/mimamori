@@ -1,0 +1,39 @@
+name: "no backfill: only episodes that aired within the last two weeks"
+description: >
+  The air-date window is 14 days. OSHI NO KO Season 3 airs weekly, episode 4 in three days:
+  by AniList's schedule 3 aired 4 days ago, 2 eleven days ago and 1 eighteen days ago, so 1 is
+  held back and 2-3 are picked. Bocchi the Rock! has finished, so AniList has no schedule for
+  it: before any release of it was seen its air dates are unknown and nothing is wanted. The
+  run's feeds bring its releases (1-11 uploaded in 2022, 12 yesterday); the next run picks
+  only 12.
+now: 2026-10-19T12:00:00Z
+config:
+  groups: [SubsPlease]
+  gates:
+    air_date: {enabled: true, days: 14}
+anilist:
+  - {id: 182587, airing: RELEASING, next_episode: 4, next_airing_at: 2026-10-22T12:00:00Z}
+  - {id: 130003}
+feeds:
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 3}
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 11, pub: 2022-12-01T15:00:00Z}
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv", pub: 2026-10-18T15:00:00Z}
+steps:
+  - name: airing show by its schedule, finished show unknown
+    expect:
+      episodes_wanted: 2
+      held:
+        - {series: 182587, episodes: "1", gate: air_date, reason: "aired more than 14 days ago"}
+        - {series: 130003, episodes: "1-12", gate: air_date, reason: "air date unknown"}
+      picks:
+        - {series: 182587, episodes: "2", release: "Season - 02"}
+        - {series: 182587, episodes: "3", release: "Season - 03"}
+  - name: the releases seen tell the finished show's dates
+    advance: 20m
+    expect:
+      episodes_wanted: 1
+      held:
+        - {series: 182587, episodes: "1", gate: air_date}
+        - {series: 130003, episodes: "1-11", gate: air_date, reason: "aired more than 14 days ago"}
+      picks:
+        - {series: 130003, episodes: "12", release: "Rock! - 12"}

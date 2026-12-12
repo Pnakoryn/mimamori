@@ -1,0 +1,7 @@
+<rss version="2.0" xmlns:subsplease="https://subsplease.org/rss"><channel><title>SubsPlease RSS</title>
+<item><title>[SubsPlease] Magnet Show - 01 (1080p) [AAAAAAAA].mkv</title><link>magnet:?xt=urn:btih:RVZ4OE6O6RUGIGWYEXADK2Z4IBZLI6AE&amp;dn=x&amp;xl=1447405604</link><guid isPermaLink="false">RVZ4OE6O6RUGIGWYEXADK2Z4IBZLI6AE</guid><pubDate>Sat, 24 Oct 2026 09:02:06 +0000</pubDate><subsplease:size>1.35 GiB</subsplease:size></item>
+<item><title>[SubsPlease] Hex Guid - 02 (1080p) [BBBBBBBB].mkv</title><link>https://nyaa.si/view/1/torrent</link><guid isPermaLink="false">8D6BC4F3CEE8D4350E2C3B1B5A3C2D1E0F9A8B7C</guid><pubDate>Sat, 24 Oct 2026 08:00:00 +0000</pubDate><subsplease:size>700.5 MiB</subsplease:size></item>
+<item><title>[SubsPlease] No Guid No Magnet - 03 (1080p) [CCCCCCCC].mkv</title><link>https://nyaa.si/view/2/torrent</link></item>
+<item><title>[SubsPlease] Bad Guid - 04 (1080p) [DDDDDDDD].mkv</title><link>https://nyaa.si/view/3/torrent</link><guid isPermaLink="false">not-a-hash</guid></item>
+<item><title>[SubsPlease] No Size - 05 (1080p) [EEEEEEEE].mkv</title><link>https://nyaa.si/view/4/torrent</link><guid isPermaLink="false">I24UQRPGK4U2N5DOYSEVUIKQ52IPJOYA</guid><pubDate>garbage</pubDate></item>
+</channel></rss>

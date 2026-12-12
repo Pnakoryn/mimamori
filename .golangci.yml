@@ -1,0 +1,37 @@
+version: "2"
+run:
+  build-tags:
+    - live
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - exhaustive
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+  settings:
+    exhaustive:
+      default-signifies-exhaustive: true
+  exclusions:
+    rules:
+      # gosec runs on non-test code only: tests open fixture paths and use fake
+      # credentials. Findings in non-test code are fixed or carry a reasoned nolint.
+      - path: _test\.go$
+        linters:
+          - gosec
+      # contextcheck runs on non-test code only: it reports t.Context(), the root
+      # context of a test, as a new non-inherited context. noctx still runs on tests.
+      - path: _test\.go$
+        linters:
+          - contextcheck
+formatters:
+  enable:
+    - gofmt
+    - goimports

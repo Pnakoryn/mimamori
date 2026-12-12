@@ -1,0 +1,33 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
+<h1>Runs</h1>
+{{if .Data.Charts}}<div class="charts">{{end}}
+{{range .Data.Charts}}
+<figure class="chart panel">
+  <figcaption>{{.Title}} <span class="muted small">newest run on the right; full height = {{.Max}}</span></figcaption>
+  <svg viewBox="0 0 {{.W}} {{.H}}" role="group" aria-label="{{.Title}}" preserveAspectRatio="none">
+    {{range .Bars}}<a href="{{.Href}}"><rect class="{{.Class}}" x="{{printf "%.1f" .X}}" y="{{printf "%.1f" .Y}}" width="{{printf "%.1f" .W}}" height="{{printf "%.1f" .H}}"><title>{{.Title}}</title></rect></a>{{end}}
+  </svg>
+  <p class="small muted">{{range .Key}}<span class="swatch {{.Class}}"></span> {{.Label}} {{end}}</p>
+</figure>
+{{end}}
+{{if .Data.Charts}}</div>{{end}}
+{{if .Data.Runs}}
+<table class="stack-sm">
+  <thead><tr><th>Run</th><th>Kind</th><th>Status</th><th>Started</th><th>Took</th></tr></thead>
+  <tbody>
+  {{range .Data.Runs}}
+  <tr>
+    <td data-label="Run"><a href="/runs/{{.ID}}">#{{.ID}}</a></td>
+    <td data-label="Kind">{{.Kind}}{{if .DryRun}} <span class="badge warn">dry</span>{{end}}</td>
+    <td data-label="Status"><span class="badge {{tone .Status}}">{{.Status}}</span>{{if .Degraded}} <span class="muted small">failed: {{join .Degraded ", "}}</span>{{end}}{{if .Error}} <span class="muted small">{{.Error}}</span>{{end}}</td>
+    <td data-label="Started" title="{{ts .StartedAt}}">{{ago .StartedAt}}</td>
+    <td data-label="Took">{{dur .StartedAt .FinishedAt}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}{{template "emptyhelp" (list "No run yet." "A run searches nyaa.si for the episodes you are missing." "/plan" "Preview the next run")}}{{end}}
+{{end}}
+{{template "base" .}}

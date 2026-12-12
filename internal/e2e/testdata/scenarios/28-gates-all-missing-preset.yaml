@@ -1,0 +1,41 @@
+name: the all_missing preset is the default gate chain, however it is set
+description: >
+  Bocchi the Rock! has 1-3 on disk and list progress 5. With all_missing every missing
+  episode is wanted whatever the progress: 4-12 are picked and no gate holds anything back.
+  The same steps run on a fresh install, with the all_missing preset stored through the API,
+  and with a global list-progress gate that the series turns off again: all alike.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 5}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+variants:
+  - name: fresh install
+  - name: preset stored through the API
+    stored_gates: {list_progress: {enabled: false, offset: 0}}
+  - name: series override
+    stored_gates: {list_progress: {enabled: true}}
+    series_gates: {130003: {list_progress: {enabled: false}}}
+steps:
+  - name: dry run
+    dry_run: true
+    expect:
+      episodes_wanted: 9
+      episodes_held: 0
+      held: []
+      picks:
+        - {series: 130003, episodes: "4", release: "Rock! - 04"}
+        - {series: 130003, episodes: "5", release: "Rock! - 05"}
+        - {series: 130003, episodes: "6", release: "Rock! - 06"}
+        - {series: 130003, episodes: "7", release: "Rock! - 07"}
+        - {series: 130003, episodes: "8", release: "Rock! - 08"}
+        - {series: 130003, episodes: "9", release: "Rock! - 09"}
+        - {series: 130003, episodes: "10", release: "Rock! - 10"}
+        - {series: 130003, episodes: "11", release: "Rock! - 11"}
+        - {series: 130003, episodes: "12", release: "Rock! - 12"}
+      qbit_requests: 0

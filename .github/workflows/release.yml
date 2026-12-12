@@ -1,0 +1,129 @@
+name: Release
+
+# Runs on version tags (v0.1.0, v1.2.3, ...). Builds the static binaries, writes SHA256SUMS and a
+# changelog from the Conventional Commits since the previous tag, and publishes a GitHub release.
+# Assets are named mimamori-linux-{amd64,arm64} so deploy/install.sh --url ... {arch} works.
+on:
+  push:
+    tags:
+      - "v*"
+  # started by release-tag.yml for a tag it made (GitHub runs no workflow for a tag pushed with GITHUB_TOKEN)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload its assets
+      packages: write # push the image to ghcr.io
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: false # a release builds without caches another workflow could have filled
+
+      - name: Test
+        run: make test
+
+      - name: Build cross binaries
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          rm -rf dist
+          make cross VERSION="$TAG"
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum mimamori-linux-amd64 mimamori-linux-arm64 > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          prev=$(git describe --tags --match 'v*' --abbrev=0 "$TAG^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then range="$prev..$TAG"; else range="$TAG"; fi
+          log=$(git log --no-merges --format='%s' "$range")
+          feats=$(printf '%s\n' "$log" | grep -E '^feat(\([^)]*\))?!?: ' || true)
+          fixes=$(printf '%s\n' "$log" | grep -E '^fix(\([^)]*\))?!?: ' || true)
+          other=$(printf '%s\n' "$log" | grep -v -E '^(feat|fix)(\([^)]*\))?!?: ' | grep -v '^$' || true)
+          section() {
+            [ -n "$2" ] || return 0
+            printf '\n### %s\n\n' "$1"
+            printf '%s\n' "$2" | sed 's/^/- /'
+          }
+          {
+            printf '## Changes since %s\n' "${prev:-the first commit}"
+            section Features "$feats"
+            section Fixes "$fixes"
+            section Other "$other"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish the GitHub release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md \
+            dist/mimamori-linux-amd64 dist/mimamori-linux-arm64 dist/SHA256SUMS
+          echo "Published $TAG with $(ls dist | wc -l) assets"
+
+      # Container image, built without a Docker daemon: crane puts the static binaries on the distroless
+      # base and pushes a multi-arch index to ghcr.io, with GITHUB_TOKEN (packages: write).
+      - name: Build and push the container image
+        env:
+          TAG: ${{ github.ref_name }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CRANE_VERSION: v0.22.1
+          CRANE_SHA256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+          REGISTRY: ghcr.io
+          IMAGE: ghcr.io/pnakoryn/mimamori
+        run: |
+          set -euo pipefail
+          # Image tags are lower case and have no "+".
+          tag=$(printf '%s' "$TAG" | tr 'A-Z+' 'a-z-')
+          tools=$(mktemp -d)
+          curl -fsSL -o "$tools/crane.tar.gz" \
+            "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/go-containerregistry_Linux_x86_64.tar.gz"
+          echo "$CRANE_SHA256  $tools/crane.tar.gz" | sha256sum -c -
+          tar -xzf "$tools/crane.tar.gz" -C "$tools" crane
+          crane="$tools/crane"
+
+          printf '%s' "$REGISTRY_TOKEN" | "$crane" auth login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+
+          for arch in amd64 arm64; do
+            layer=$(mktemp -d)
+            mkdir -p "$layer/root/usr/local/bin" "$layer/root/data"
+            cp "dist/mimamori-linux-$arch" "$layer/root/usr/local/bin/mimamori"
+            chmod 0755 "$layer/root/usr/local/bin/mimamori"
+            # /data is owned by the nonroot user (65532), like the Dockerfile.
+            tar -C "$layer/root" --owner=0 --group=0 --numeric-owner -cf "$layer/layer.tar" usr
+            tar -C "$layer/root" --owner=65532 --group=65532 --numeric-owner -rf "$layer/layer.tar" data
+            "$crane" append --platform "linux/$arch" \
+              --base gcr.io/distroless/static-debian12:nonroot \
+              -f "$layer/layer.tar" -t "$IMAGE:$tag-$arch"
+            "$crane" mutate "$IMAGE:$tag-$arch" \
+              --entrypoint /usr/local/bin/mimamori --cmd serve \
+              --env MIMAMORI_LISTEN=0.0.0.0:8085 --env MIMAMORI_DATA_DIR=/data \
+              --user 65532:65532 --exposed-ports 8085 \
+              -t "$IMAGE:$tag-$arch"
+          done
+
+          "$crane" index append -t "$IMAGE:$tag" \
+            -m "$IMAGE:$tag-amd64" -m "$IMAGE:$tag-arm64"
+          "$crane" tag "$IMAGE:$tag" latest
+          echo "Pushed $IMAGE:$tag and :latest"

@@ -1,0 +1,6 @@
+htmx.min.js is htmx 2.0.4 (https://htmx.org), vendored unmodified from
+https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js
+SHA-256: e209dda5c8235479f3166defc7750e1dbcd5a5c1808b7792fc2e6733768fb447
+Licence: Zero-Clause BSD (0BSD), Copyright (c) 2020, Big Sky Software.
+Permission to use, copy, modify, and/or distribute this software for any purpose with or
+without fee is hereby granted. The software is provided "as is" without warranty.

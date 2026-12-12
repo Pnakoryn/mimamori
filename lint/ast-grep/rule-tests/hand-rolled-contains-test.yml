@@ -1,0 +1,9 @@
+id: hand-rolled-contains
+valid:
+  - |
+    func f() bool { return slices.Contains(s, v) }
+  - |
+    func f() bool { for _, x := range s { if x.ID == v { return true } }; return false }
+invalid:
+  - |
+    func f() bool { for _, x := range s { if x == v { return true } }; return false }

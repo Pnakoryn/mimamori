@@ -1,0 +1,54 @@
+id: ui-css-size-literal
+language: css
+severity: error
+message: A font size, radius or border width literal; use a token (--t-*, --r1/--r2, --bw/--bw-2) from app.css.
+note: |
+  Checked: font-size and the size in the font shorthand, the border radii, the border and outline
+  widths (also inside calc(), max() and the like). The allowed literals: 0 and 100% anywhere, and
+  50% as a radius (a circle). A new size is a token in app.css's token blocks.
+files:
+  - internal/web/ui/**
+utils:
+  sized-declaration:
+    kind: declaration
+    has:
+      kind: property_name
+      regex: '^(font|font-size|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?|border(-(top|bottom|start|end)-(left|right|start|end))?-radius|outline(-width)?)$'
+  radius-declaration:
+    kind: declaration
+    has:
+      kind: property_name
+      regex: '-radius$'
+rule:
+  all:
+    - any:
+        - kind: integer_value
+          has:
+            kind: unit
+        - kind: float_value
+          has:
+            kind: unit
+        - kind: plain_value
+          regex: '^(thin|medium|thick|xx-small|x-small|small|large|x-large|xx-large|xxx-large|smaller|larger)$'
+        # The CSS grammar reads `14px/1.5` in the font shorthand as 14 and the plain value px/1.5.
+        - kind: plain_value
+          regex: '^(?i)(px|r?em|ex|ch|pt|pc|cm|mm|in|q|vw|vh|vmin|vmax|%)/'
+    - inside:
+        matches: sized-declaration
+        stopBy: end
+    - not:
+        regex: '^(0|100%)$'
+    # The share of a colour in color-mix() is not a size.
+    - not:
+        inside:
+          kind: call_expression
+          stopBy: end
+          has:
+            kind: function_name
+            regex: '^color-mix$'
+    - not:
+        all:
+          - regex: '^50%$'
+          - inside:
+              matches: radius-declaration
+              stopBy: end

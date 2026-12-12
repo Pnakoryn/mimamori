@@ -1,0 +1,15 @@
+id: ui-template-inline-style
+language: html
+severity: error
+message: An inline style (a style attribute or a <style> block) in a template; put the rule in app.css.
+note: |
+  The CSP is style-src 'self': the browser ignores inline styles, and they would bypass the tokens.
+files:
+  - internal/web/ui/templates/**
+rule:
+  any:
+    - kind: style_element
+    - kind: attribute
+      has:
+        kind: attribute_name
+        regex: '^(?i)style$'

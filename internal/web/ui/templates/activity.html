@@ -1,0 +1,33 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
+<h1>Agent activity</h1>
+<form method="get" action="/diagnostics/activity" class="inline-form">
+  <label>Actor <input name="actor" value="{{.Data.Actor}}" placeholder="token:name"></label>
+  <label>Via
+    <select name="via">
+      <option value="">any</option>
+      {{$v := .Data.Via}}{{range .Data.Vias}}<option{{if eq . $v}} selected{{end}}>{{.}}</option>{{end}}
+    </select></label>
+  <button type="submit">Filter</button>
+  {{if or .Data.Actor .Data.Via}}<a href="/diagnostics/activity">Clear filter</a>{{end}}
+</form>
+{{if .Data.Rows}}
+<table class="stack-sm wraps">
+  <thead><tr><th>Time</th><th>Actor</th><th>Via</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead>
+  <tbody>
+  {{range .Data.Rows}}<tr>
+    <td data-label="Time" title="{{ts .At}}">{{ago .At}}</td>
+    <td{{if .Actor}} data-label="Actor"{{end}}>{{.Actor}}</td>
+    <td{{if .Via}} data-label="Via"{{end}}>{{.Via}}</td>
+    <td{{if .Action}} data-label="Action"{{end}}>{{.Action}}</td>
+    <td{{if .Target}} data-label="Target"{{end}}>{{.Target}}</td>
+    <td{{if .Result}} data-label="Result"{{end}}>{{.Result}}</td>
+    <td{{if .Detail}} data-label="Detail"{{end}}>{{.Detail}}</td>
+  </tr>{{end}}
+  </tbody>
+</table>
+{{else}}{{template "emptyhelp" (list "No activity." "Actions by API tokens and agents are listed here." "" "")}}{{end}}
+<p class="muted small">Newest first, {{.Data.Limit}} a page.{{with .Data.Older}} <a href="{{.}}">Older entries</a>{{end}}</p>
+{{end}}
+{{template "base" .}}

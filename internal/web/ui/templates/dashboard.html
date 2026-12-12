@@ -1,0 +1,186 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "live"}}
+{{/* static/poll.js sends "poll" every data-poll seconds while the tab is visible; each answer sets the next interval. */}}
+<div id="live" hx-get="/ui/live" hx-trigger="poll" hx-swap="outerHTML" data-poll="{{.Poll}}">
+  <div class="cols">
+    <section class="panel">
+      <h2>Downloading now {{if .Running}}<span class="badge info">checking</span>{{end}}</h2>
+      {{if .Downloads}}
+      <ul class="plain">
+        {{range .Downloads}}
+        <li class="entry">
+          {{if .Cover}}<img src="{{.Cover}}" alt="" loading="lazy" decoding="async" width="40" height="56">{{else}}<div class="cover ph">{{initial .SeriesTitle}}</div>{{end}}
+          <div class="entry-text">{{if .SeriesID}}<a id="dl-{{.ID}}" href="/series/{{deref .SeriesID}}">{{.SeriesTitle}}</a>{{else}}<span class="muted">unknown series</span>{{end}}
+          {{if .Eps}}· {{.Eps}}{{end}}
+          <span class="badge {{tone .State}}">{{.State}}</span>
+          {{if .HasProgress}}
+          <div><progress max="100" value="{{.Percent}}" aria-label="Progress">{{.Percent}}%</progress>
+            <span class="muted small nowrap">{{.Percent}}%{{if .ETA}} · {{.ETA}} left{{end}}</span></div>
+          {{else}}<span class="muted small nowrap">added {{ago .AddedAt}}</span>{{end}}
+          </div>
+        </li>
+        {{end}}
+      </ul>
+      {{else}}{{template "emptyhelp" (list "Nothing is downloading." "A run searches nyaa.si for the episodes you are missing." "/plan" "Preview the next run")}}{{end}}
+      {{if .Torrents}}<p class="small"><a id="live-torrents" href="/torrents">All torrents of the built-in client</a></p>{{end}}
+    </section>
+    <section class="panel">
+      <h2>Recently finished</h2>
+      {{if .Feed}}
+      <ul class="plain">
+        {{range .Feed}}
+        <li class="entry">
+          {{if .Cover}}<img src="{{.Cover}}" alt="" loading="lazy" decoding="async" width="40" height="56">{{else}}<div class="cover ph">{{initial .SeriesTitle}}</div>{{end}}
+          <div class="entry-text">{{if .SeriesID}}<a id="feed-{{.ID}}" href="/series/{{deref .SeriesID}}">{{.SeriesTitle}}</a>{{else}}<span class="muted">unknown series</span>{{end}}
+          {{if .Eps}}· {{.Eps}}{{end}}
+          <span class="badge {{tone .State}}">{{if eq .State "completed"}}downloaded{{else}}{{.State}}{{end}}</span>
+          <span class="muted small nowrap" title="{{ts .At}}">{{ago .At}}</span>
+          </div>
+        </li>
+        {{end}}
+      </ul>
+      {{else}}{{template "emptyhelp" (list "Nothing has been downloaded yet." "Episodes appear here once a download is added." "" "")}}{{end}}
+    </section>
+  </div>
+</div>
+{{end}}
+
+{{define "livepartial"}}{{template "live" .Data}}{{end}}
+
+{{/* /ui/health: the status block with a fresh doctor report (the doctor talks to the network). */}}
+{{define "statuspartial"}}{{template "status" .Data}}{{if .Data.Say}}{{template "statussay" .Data}}{{end}}{{end}}
+
+{{define "content"}}
+{{if .Data.Setup}}
+<div class="page-head"><h1>Dashboard</h1></div>
+<section class="panel" id="finish-setup">
+  <h2>Finish setup</h2>
+  <p>Nothing runs until the service is set up. Still missing:</p>
+  <ul>{{range .Data.Setup.Missing}}<li>{{.}}</li>{{end}}</ul>
+  <div class="actions"><a class="btn primary" href="/setup?step={{.Data.Setup.Step}}">Continue the setup</a></div>
+</section>
+{{else}}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <form method="post" action="/plan/run" class="actions">
+    {{template "csrf" $.CSRF}}
+    <button type="submit">Check now</button>
+    <a class="btn" href="/plan">Preview…</a>
+  </form>
+</div>
+{{template "status" .Data.Status}}
+{{template "statussay" .Data.Status}}
+
+{{with .Data.Imported}}
+<div id="imported">
+<p class="small">Imported {{.N}} setting{{if ne .N 1}}s{{end}} from <code>{{.Source}}</code>. {{if eq .N 1}}It is{{else}}They are{{end}} now set in Settings;
+  you can remove {{if eq .N 1}}it{{else}}them{{end}} from the file (<a href="/doctor">the doctor</a> lists what the file still sets).</p>
+<form method="post" action="/settings/import/dismiss" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <button type="submit">Dismiss</button>
+</form>
+</div>
+{{end}}
+
+{{if .Data.Finished}}
+<section class="panel" id="finished-watching">
+  <h2>Finished watching <span class="count">{{len .Data.Finished}}</span></h2>
+  <ul class="plain">
+    {{range .Data.Finished}}
+    <li><a href="/series/{{.SeriesID}}">{{.Title}}</a> · Watched {{.Progress}} of {{.Episodes}}
+      {{template "completeform" .}}</li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if .Data.NeedsYou}}
+<section class="panel" id="needs-you">
+  <h2>Needs you <span class="count">{{.Data.NeedsYou}}</span></h2>
+
+  {{with .Data.Restart}}
+  <div id="pending-restart">
+  <h3>Restart</h3>
+  <p>{{.Text}}</p>
+  {{if .CanRestart}}<details class="confirm"><summary>Restart now</summary>{{template "restartform" .}}</details>
+  <script src="/static/restart.js{{$.Asset}}" defer></script>{{end}}
+  </div>
+  {{end}}
+
+  {{if .Data.ApprovalsN}}
+  <h3>Awaiting approval <span class="count">{{.Data.ApprovalsN}}</span></h3>
+  <ul class="plain">
+    {{range .Data.Approvals}}
+    <li><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a> · {{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}: {{.Release}}
+      <span class="muted">expires {{until .ExpiresAt}}</span></li>
+    {{end}}
+  </ul>
+  <p><a class="btn{{if ne $.Mode "dry_run"}} primary{{end}}" href="/approvals">Review the queue…</a></p>
+  {{end}}
+
+  {{if .Data.Conflicts}}
+  <div id="conflicts">
+  <h3>ID conflicts <span class="count">{{len .Data.Conflicts}}</span></h3>
+  <p class="muted small">The list and mapping sources disagree about which entries are the same show. Nothing is merged or split until you decide; series marked <span class="badge">on hold</span> are not planned meanwhile.</p>
+  <ul class="plain">
+    {{range .Data.Conflicts}}
+    <li>{{if .Hold}}<span class="badge">on hold</span> {{end}}<a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a>{{if .OtherTitle}} and <a href="/series/{{.OtherSeriesID}}">{{.OtherTitle}}</a>{{end}}
+      <span class="muted">— {{.Detail}}</span>
+      {{if .Mergeable}}<details class="danger"><summary>Merge into {{.SeriesTitle}}</summary><form method="post" action="/conflicts/{{.ID}}/merge" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="into" value="{{.SeriesID}}"><span>Moves everything of {{if .OtherTitle}}{{.OtherTitle}}{{else}}the other series{{end}} into {{.SeriesTitle}} and deletes the other series. This cannot be undone. "Keep apart" leaves both as they are.</span><button class="danger" type="submit">Merge and delete {{if .OtherTitle}}{{.OtherTitle}}{{else}}the other series{{end}}</button></form></details>{{end}}
+      <form method="post" action="/conflicts/{{.ID}}/dismiss" class="inline">{{template "csrf" $.CSRF}}<button type="submit">{{if .Mergeable}}Keep apart{{else}}Dismiss{{end}}</button></form></li>
+    {{end}}
+  </ul>
+  </div>
+  {{end}}
+
+  {{if .Data.Attention}}
+  <h3>Series needing attention <span class="count">{{len .Data.Attention}}</span></h3>
+  <ul class="plain">
+    {{range .Data.Attention}}
+    <li><a href="/series/{{.Series.ID}}">{{.Series.Title}}</a>
+      <span class="muted">— {{join .Reasons "; "}}</span>
+      {{if .Series.Attention}}<a class="btn" href="/series/{{.Series.ID}}/fix">Fix the match</a>{{end}}
+      {{if .Series.LockedOut}}<form method="post" action="/series/{{.Series.ID}}/group-unlock" class="inline">{{template "csrf" $.CSRF}}<button type="submit">Remove the lock</button></form> <a class="btn" href="/series/{{.Series.ID}}/search">Search</a>{{end}}</li>
+    {{end}}
+  </ul>
+  {{end}}
+
+  {{if .Data.Blocked}}
+  <h3>Series that cannot download <span class="count">{{len .Data.Blocked}}</span></h3>
+  <ul class="plain">
+    {{range .Data.Blocked}}
+    <li><a href="/series/{{.SeriesID}}">{{.Title}}</a>
+      <span class="muted">— {{.Cause.Text}}</span></li>
+    {{end}}
+  </ul>
+  {{end}}
+
+  {{if .Data.Unmapped}}
+  <h3>Unmapped folders <span class="count">{{.Data.UnmappedN}}</span></h3>
+  <ul class="plain">
+    {{range .Data.Unmapped}}
+    <li><code>{{.Path}}</code>
+      {{if .Suggestion}}<span class="muted">maybe <a href="/series/{{.Suggestion}}">{{.SuggestionTitle}}</a> ({{pct .Confidence}})</span>{{end}}
+      <a class="btn" href="/folders?path={{.Path | urlquery}}">Use folder…</a></li>
+    {{end}}
+  </ul>
+  {{if gt .Data.UnmappedN (len .Data.Unmapped)}}<p><a href="/folders">All {{.Data.UnmappedN}} folders</a></p>{{end}}
+  {{end}}
+
+  {{if .Data.UnrecognisedN}}
+  <h3>Unrecognised files <span class="count">{{.Data.UnrecognisedN}}</span></h3>
+  <p><a href="/folders#unrecognised">See the files</a></p>
+  {{end}}
+
+</section>
+{{end}}
+
+{{template "guide" .Data.Week}}
+
+{{template "live" .Data.Live}}
+<script src="/static/poll.js{{$.Asset}}" defer></script>
+<script src="/static/health.js{{$.Asset}}" defer></script>
+
+{{end}}
+{{end}}
+{{template "base" .}}

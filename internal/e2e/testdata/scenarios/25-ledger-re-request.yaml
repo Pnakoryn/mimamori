@@ -1,0 +1,83 @@
+name: a deleted episode comes back only when the user asks for it again
+description: >
+  Bocchi the Rock! episode 12 is downloaded and then deleted without being watched: it is
+  acquired_removed and not wanted, however long one waits. The user asks for it again
+  (download again): it is wanted, the planner may take the same release although it was
+  downloaded before, and the dispatcher removes the finished torrent from qBittorrent (its
+  files are gone) and adds it anew. Once it is back on disk it is on_disk again.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 10}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+steps:
+  - name: added
+    expect:
+      qbit_adds: ["Bocchi the Rock! - 12"]
+  - name: complete
+    advance: 10m
+    set_qbit:
+      - {release: "Bocchi the Rock! - 12", state: uploading, progress: 1, seeds: 4}
+    add_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"
+    no_scan: true
+    expect:
+      track: {completed: 1}
+      ledger: {130003: {on_disk: "1-12"}}
+  - name: deleted
+    advance: 1h
+    del_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"
+    expect:
+      inventory: {130003: "1-11"}
+      episodes_wanted: 0
+      picks: []
+      ledger: {130003: {on_disk: "1-11", acquired_removed: "12"}}
+  - name: still not wanted three days later
+    advance: 72h
+    expect:
+      episodes_wanted: 0
+      picks: []
+      qbit_adds: []
+  - name: the user asks for it again
+    advance: 1h
+    set_ledger:
+      - {series: 130003, episodes: "12", state: wanted, reason: "download again"}
+    expect:
+      episodes_wanted: 1
+      picks:
+        - {series: 130003, episodes: "12", release: "[SubsPlease]", reason: "requested again"}
+      dispatch: {added: 1}
+      qbit_removes: 1
+      qbit_adds: ["Bocchi the Rock! - 12"]
+      downloads:
+        - {release: "Bocchi the Rock! - 12", state: queued}
+      ledger: {130003: {on_disk: "1-11", downloading: "12"}}
+      history:
+        - {series: 130003, episode: 12, from: acquired_removed, to: wanted, actor: user, reason: "download again"}
+        - {series: 130003, episode: 12, from: wanted, to: downloading, actor: dispatch}
+  - name: back on disk
+    advance: 10m
+    set_qbit:
+      - {release: "Bocchi the Rock! - 12", state: uploading, progress: 1, seeds: 4}
+    add_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"
+    no_scan: true
+    expect:
+      track: {completed: 1}
+      inventory: {130003: "1-12"}
+      picks: []
+      ledger: {130003: {on_disk: "1-12"}}

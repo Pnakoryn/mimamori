@@ -1,0 +1,151 @@
+name: manual search finds what the planner did not, and a grab goes through dispatch
+description: >
+  Bocchi the Rock! lacks episodes 10-12 and the user runs in approve mode. On the series page
+  they search all enabled sources (nyaa and AnimeTosho) with the title, the synonym and an
+  extra text; the results show the verdicts of the rules and the episodes each release covers,
+  including a release the engine cannot identify and one the rules reject. The search sends its
+  own requests: qBittorrent is not contacted and the planner's query budget is untouched. The
+  user pins the unidentified release to the series and searches again, then grabs two releases:
+  both are added at once (the choice is the approval, so the approval queue stays empty),
+  tagged for the series, recorded in the downloads table, the ledger and the history. A second
+  grab adds nothing, a release that is still not identified as the series is refused, and in a
+  dry run a grab only says what would happen.
+config:
+  groups: [SubsPlease]
+  mode: approve
+  animetosho: true
+  stall_timeout: 1000h
+anilist:
+  - {id: 130003, progress: 9}
+library:
+  - "Bocchi the Rock!/Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/Bocchi the Rock! - 09 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 11 (1080p) [BBBB1234].mkv"}
+  - {title: "[SubsPlease] Bocchi the Rock! - 10 (1080p) [AAAA1234].mkv"}
+  - {title: "[Dead] Bocchi the Rock! - 12 (1080p) [CCCC1234].mkv", seeders: 0}
+  - {title: "[SubsPlease] Hitori Bocchi - 12 (1080p) [DDDD1234].mkv"}
+  - {title: "[Foo] Hitori Bocchi Special Feature (1080p) [FFFF1234].mkv"}
+tosho:
+  - {title: "[Erai-raws] Bocchi the Rock! - 11 (1080p) [EEEE1234].mkv"}
+steps:
+  - name: the catalog and the library are known
+    kind: plan
+    expect:
+      qbit_requests: 0
+  - name: search
+    kind: manual
+    search: {series: 130003, query: "Hitori Bocchi"}
+    expect:
+      search:
+        queries: 6
+        results:
+          - {release: "Bocchi the Rock! - 11 (1080p) [BBBB", relation: series, verdict: picked, episodes: "11", grabbable: true}
+          - {release: "[Erai-raws] Bocchi the Rock! - 11", relation: series, verdict: skipped, episodes: "11", grabbable: true}
+          - {release: "Bocchi the Rock! - 10", relation: series, verdict: picked, episodes: "10", grabbable: true}
+          - {release: "[Dead] Bocchi the Rock! - 12", relation: series, verdict: rejected, episodes: "12", grabbable: true, reason: "min seeders"}
+          - {release: "Hitori Bocchi - 12", relation: none, verdict: rejected, episodes: "", grabbable: false, reason: "unidentified"}
+          - {release: "Hitori Bocchi Special", relation: none, verdict: rejected, episodes: "", grabbable: false, reason: "unidentified"}
+      qbit_requests: 0
+      downloads: []
+      approvals: {}
+  - name: pinning identifies the release
+    kind: manual
+    pin: [{series: 130003, release: "Hitori Bocchi - 12"}]
+    search: {series: 130003, query: "Hitori Bocchi"}
+    expect:
+      search:
+        results:
+          - {release: "Hitori Bocchi - 12", relation: series, verdict: picked, episodes: "12", grabbable: true}
+          - {release: "Bocchi the Rock! - 11 (1080p) [BBBB", relation: series, verdict: picked, episodes: "11", grabbable: true}
+          - {release: "[Erai-raws] Bocchi the Rock! - 11", relation: series, verdict: skipped, episodes: "11", grabbable: true}
+          - {release: "Bocchi the Rock! - 10", relation: series, verdict: picked, episodes: "10", grabbable: true}
+          - {release: "[Dead] Bocchi the Rock! - 12", relation: series, verdict: rejected, episodes: "12", grabbable: true, reason: "min seeders"}
+          - {release: "Hitori Bocchi Special", relation: none, verdict: rejected, episodes: "", grabbable: false}
+  - name: two grabs
+    kind: manual
+    grab:
+      - {series: 130003, release: "Bocchi the Rock! - 11 (1080p) [BBBB"}
+      - {series: 130003, release: "Bocchi the Rock! - 10"}
+    expect:
+      grabs: {added: 2}
+      qbit_adds: ["[BBBB1234]", "[AAAA1234]"]
+      qbit_tags:
+        - {release: "[BBBB1234]", tags: [mimamori, mimamori-130003]}
+        - {release: "[AAAA1234]", tags: [mimamori, mimamori-130003]}
+      downloads:
+        - {release: "[BBBB1234]", state: queued, series: 130003}
+        - {release: "[AAAA1234]", state: queued, series: 130003}
+      approvals: {}
+      ledger: {130003: {on_disk: "1-9", downloading: "10-11"}}
+      history:
+        - {series: 130003, episode: 11, from: none, to: downloading, actor: dispatch}
+        - {series: 130003, episode: 10, from: none, to: downloading, actor: dispatch}
+  - name: a second grab adds nothing and an unidentified release is refused
+    kind: manual
+    grab:
+      - {series: 130003, release: "Bocchi the Rock! - 11 (1080p) [BBBB"}
+      - {series: 130003, release: "Hitori Bocchi Special"}
+    expect:
+      grabs: {skipped: 1, error: 1}
+      grab_errors: ["pin it"]
+      qbit_adds: []
+  - name: a dry run grab only says what would happen
+    kind: manual
+    dry_run: true
+    grab:
+      - {series: 130003, release: "[Dead] Bocchi the Rock! - 12"}
+    expect:
+      grabs: {would-add: 1}
+      qbit_adds: []
+      qbit_requests: 0
+      downloads:
+        - {release: "[Dead] Bocchi the Rock! - 12", state: none}
+      ledger: {130003: {on_disk: "1-9", downloading: "10-11"}}
+  - name: the planner's budget is its own (2 requests, whatever the searches sent)
+    advance: 1h
+    expect:
+      queries: 2
+      picks:
+        - {series: 130003, episodes: "12", release: "Hitori Bocchi - 12"}
+      queued: 1
+      approvals: {pending: 1}
+      ledger: {130003: {on_disk: "1-9", downloading: "10-11"}}
+  - name: a release covering a skipped episode needs a confirmation
+    kind: manual
+    set_ledger:
+      - {series: 130003, episodes: "12", state: skipped, reason: "not interested"}
+    search: {series: 130003, query: "Hitori Bocchi"}
+    grab:
+      - {series: 130003, release: "Hitori Bocchi - 12"}
+    expect:
+      search:
+        results:
+          - {release: "Hitori Bocchi - 12", relation: series, verdict: picked, episodes: "12", grabbable: true, held: "12"}
+          - {release: "Bocchi the Rock! - 11 (1080p) [BBBB", relation: series, verdict: picked, episodes: "11", grabbable: true}
+          - {release: "[Erai-raws] Bocchi the Rock! - 11", relation: series, verdict: skipped, episodes: "11", grabbable: true}
+          - {release: "Bocchi the Rock! - 10", relation: series, verdict: picked, episodes: "10", grabbable: true}
+          - {release: "[Dead] Bocchi the Rock! - 12", relation: series, verdict: rejected, episodes: "12", grabbable: true, held: "12", reason: "min seeders"}
+          - {release: "Hitori Bocchi Special", relation: none, verdict: rejected, episodes: "", grabbable: false}
+      grabs: {error: 1}
+      grab_errors: ["confirmation required"]
+      qbit_adds: []
+      ledger: {130003: {on_disk: "1-9", downloading: "10-11", skipped: "12"}}
+  - name: confirmed, the skipped episode is requested again through the ledger
+    kind: manual
+    grab:
+      - {series: 130003, release: "Hitori Bocchi - 12", confirm: true}
+    expect:
+      grabs: {added: 1}
+      qbit_adds: ["[DDDD1234]"]
+      ledger: {130003: {on_disk: "1-9", downloading: "10-12"}}
+      history:
+        - {series: 130003, episode: 12, from: skipped, to: wanted, actor: user, reason: "grabbed manually"}
+        - {series: 130003, episode: 12, from: wanted, to: downloading, actor: dispatch}

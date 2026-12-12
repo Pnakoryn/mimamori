@@ -1,0 +1,91 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Approvals</h1>
+<nav class="subnav" aria-label="Approvals">
+  <a href="/approvals"{{if ne .Show "decided"}} aria-current="page"{{end}}>Waiting <span class="count">{{len .Pending}}</span></a>
+  <a href="/approvals?show=decided"{{if eq .Show "decided"}} aria-current="page"{{end}}>Decided</a>
+</nav>
+
+{{if eq .Show "decided"}}
+{{if .Decided}}
+<p class="muted">The last {{len .Decided}} picks that were approved, rejected or expired. A rejected episode can be asked for again on its series page.</p>
+<section class="panel" id="decided">
+  <h2 class="sr-only">Decided</h2>
+  <table class="stack-sm">
+    <thead><tr><th>Series</th><th>Episodes</th><th>Release</th><th>Status</th><th>When</th></tr></thead>
+    <tbody>
+    {{range .Decided}}
+    <tr>
+      <td data-label="Series"><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a></td>
+      <td data-label="Episodes">{{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}{{with .ReleaseEpisodes}} <span class="muted small">(the release holds {{.}})</span>{{end}}</td>
+      <td data-label="Release" class="rel">{{.Release}}</td>
+      <td data-label="Status"><span class="badge {{tone .Status}}">{{.Status}}</span>{{if .DecidedBy}} <span class="muted small">{{.DecidedBy}}</span>{{end}}{{if .Note}}<div class="muted small">{{.Note}}</div>{{end}}</td>
+      <td data-label="When">{{if .DecidedAt}}<span title="{{ts .DecidedAt}}">{{ago .DecidedAt}}</span>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{else}}{{template "emptyhelp" (list "Nothing has been decided yet." "Approved, rejected and expired picks are listed here." "" "")}}{{end}}
+{{else}}
+{{if eq .Mode "approve"}}
+<p class="muted">In approve mode the picks of a run wait here. Nothing is sent to the download client until you
+approve it. Rejecting a pick <em>blocks that release</em> and the next check proposes another one; choose
+"Skip the episodes" to stop looking for them (you can ask for them again on the series page). A blocked release is listed on the series page, Settings tab. Picks that wait too long expire and may be proposed again.</p>
+{{else if eq .Mode "dry_run"}}
+{{if .Pending}}<p class="alert warn">{{icon "warn"}}Dry run is on: you can reject these picks; approving them needs approve mode. <a href="/settings/downloads#dry-run">Choose approve mode</a></p>{{end}}
+{{else if .Pending}}
+<p class="alert warn">{{icon "warn"}}The mode is <strong>auto</strong>: picks are added without asking. <a href="/settings/downloads#dry-run">Choose approve mode</a> to review them first.</p>
+{{end}}
+
+{{if .Pending}}
+<section class="panel" id="pending">
+  <h2>Waiting for a decision</h2>
+  <div class="actions">
+    <form method="post" action="/approvals/approve-all" class="inline-form">{{template "csrf" $.CSRF}}<button class="primary" type="submit"{{if not .CanApprove}} disabled{{end}}>Approve all {{len .Pending}}</button></form>
+    <details class="danger">
+      <summary>Reject all</summary>
+      <form method="post" action="/approvals/reject-all" class="inline-form">{{template "csrf" $.CSRF}}
+        <span>Rejects the {{len .Pending}} queued {{if eq (len .Pending) 1}}pick{{else}}picks{{end}}.</span>
+        {{template "rejectmode" "all"}}
+        <button class="danger" type="submit">Reject {{len .Pending}} queued {{if eq (len .Pending) 1}}pick{{else}}picks{{end}}</button>
+      </form>
+    </details>
+  </div>
+  <table class="stack-sm">
+    <thead><tr><th>Series</th><th>Episodes</th><th>Release</th><th>Why</th><th>Expires</th><th></th></tr></thead>
+    <tbody>
+    {{range .Pending}}
+    <tr>
+      <td data-label="Series"><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a></td>
+      <td data-label="Episodes">{{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}{{if .Batch}} <span class="badge">batch</span>{{end}}{{with .ReleaseEpisodes}} <span class="muted small">(the release holds {{.}})</span>{{end}}</td>
+      <td data-label="Release" class="rel">{{if .ViewURL}}<a href="{{.ViewURL}}" rel="noreferrer noopener">{{.Release}}</a>{{else}}{{.Release}}{{end}}
+        <div class="muted small">{{if .Group}}{{.Group}} · {{end}}{{.Seeders}} seeders · {{size .Size}}</div>
+        {{range .Replaces}}<div class="muted small">replaces {{.Title}} ({{.Why}})</div>{{end}}</td>
+      <td data-label="Why">{{if .Reasons}}<ul class="plain tight">{{range .Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}</td>
+      <td data-label="Expires" title="{{ts .ExpiresAt}}">{{until .ExpiresAt}}</td>
+      <td data-label=""><div class="actions">
+        <form method="post" action="/approvals/{{.ID}}/approve">{{template "csrf" $.CSRF}}<button type="submit"{{if not $.Data.CanApprove}} disabled{{end}}>Approve</button></form>
+        <details class="reject"><summary>Reject</summary>
+          <form method="post" action="/approvals/{{.ID}}/reject" class="inline-form">{{template "csrf" $.CSRF}}
+            {{template "rejectmode" .ID}}
+            <button type="submit">Reject</button></form></details>
+      </div></td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+</section>
+{{else if eq .Mode "approve"}}{{template "emptyhelp" (list "Nothing is waiting." "The picks of the next check appear here. Nothing is downloaded until you approve it." (or (and .Decided "/approvals?show=decided") "") "See what was decided")}}
+{{else if eq .Mode "dry_run"}}{{template "emptyhelp" (list "Nothing is waiting." "Dry run is on, so picks are not queued and nothing can be approved." "/settings/downloads#dry-run" "Choose approve mode")}}
+{{else}}{{template "emptyhelp" (list "Nothing is waiting." "The mode is auto: picks are added without asking." "/settings/downloads#dry-run" "Choose approve mode")}}
+{{end}}
+{{end}}
+{{end}}
+{{end}}
+{{define "rejectmode"}}<fieldset class="choice-list"><legend class="sr-only">What happens to the episodes</legend>
+  <label class="choice"><input type="radio" name="mode" value="block" checked> <span class="title">Block this release and look again</span> <span class="detail muted">The episodes stay wanted; the next check proposes another release.</span></label>
+  <label class="choice"><input type="radio" name="mode" value="skip"> <span class="title">Skip the episodes</span> <span class="detail muted">They are not proposed again until you ask for them on the series page.</span></label>
+</fieldset>{{end}}
+{{template "base" .}}

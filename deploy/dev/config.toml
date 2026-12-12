@@ -1,0 +1,9 @@
+# Local development instance for `make dev`: loopback only, no login, dry run, everything under
+# ./.dev/ (git-ignored). Never point it at production services.
+# Only bootstrap keys are set here (docs/adr/0006-simple-to-run.md): data_dir comes from
+# MIMAMORI_DATA_DIR, and scripts/dev-settings.sh stores the library folder and the demo's download
+# client in the database. Dry run is the default of a new database.
+listen = "127.0.0.1:8099"
+
+[auth]
+mode = "none"   # only acceptable because listen is loopback

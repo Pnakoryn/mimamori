@@ -1,0 +1,14 @@
+<!-- The mark: an eye watching over a row of episode cells, the next one in orange (見守り, "watching
+     over"). A favicon cannot read the page's tokens, so the three colours are written out:
+     graphite-900, graphite-100 and orange-500 of static/app.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="3" fill="#181614"/>
+  <g transform="translate(4 4)">
+    <path d="M2 8.5C5 3.5 8.5 2 12 2s7 1.5 10 6.5C19 13.5 15.5 15 12 15S5 13.5 2 8.5Z" fill="none" stroke="#ece8e3" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="12" cy="8.5" r="3" fill="#ff7a1a"/>
+    <rect x="1" y="18" width="4.5" height="4" fill="#ece8e3"/>
+    <rect x="7" y="18" width="4.5" height="4" fill="#ece8e3"/>
+    <rect x="13" y="18" width="4.5" height="4" fill="#ece8e3"/>
+    <rect x="19" y="18" width="4.5" height="4" fill="#ff7a1a"/>
+  </g>
+</svg>

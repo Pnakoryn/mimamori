@@ -1,0 +1,32 @@
+name: a recap movie and its TV series do not take each other's releases
+description: >
+  The user follows the TV series (episodes 1-11 on disk, 12 missing) and the recap movie
+  "Bocchi the Rock! Re:" of the same franchise. nyaa offers TV episode 12, the movie and an
+  unrelated TV episode. Episode 12 goes to the series, the movie to the movie entry.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 11}
+  - {id: 165253}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Bocchi the Rock! Re: (1080p) [ABCD1235].mkv"}
+  - {title: "[SubsPlease] Totally Different Show - 03 (1080p) [ABCD1236].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 ("}
+        - {series: 165253, episodes: "1", release: "Re: ("}

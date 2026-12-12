@@ -1,0 +1,22 @@
+name: a release of a season that is not on the list is not picked as another season
+description: >
+  SPY x FAMILY Season 2 is the only entry on the list, Season 3 (also in AniList) is not.
+  Season 3 releases, named "Season 3", "S3" and "3rd Season", appear on nyaa while Season 2
+  episodes are still missing. They must not count for Season 2: episode 2 stays
+  unresolved, only the real Season 2 release is picked.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 158927}
+feeds:
+  - {title: "[SubsPlease] SPY x FAMILY Season 3 - 02 (1080p) [ABCD1234].mkv"}
+  - {title: "[Erai-raws] SPY x FAMILY S3 - 02 [1080p][Multiple Subtitle].mkv"}
+  - {title: "[SomeGroup] SPY x FAMILY 3rd Season - 02 [1080p].mkv"}
+  - {title: "[SubsPlease] SPY x FAMILY Season 2 - 07 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 158927, episodes: "7", release: "Season 2 - 07"}
+      unresolved:
+        - {series: 158927, episodes: "1-6,8-12", reason: "no usable release found"}

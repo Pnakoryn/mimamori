@@ -1,0 +1,25 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<section class="narrow">
+  <h1>{{if eq .Action "approve"}}Approve downloads{{else if eq .Action "reject"}}Reject downloads{{else}}Approval link{{end}}</h1>
+  {{if .Err}}<p class="alert bad" role="alert">{{icon "x"}}{{.Err}}</p>{{end}}
+  {{if .Result}}<p class="alert ok" role="status">{{icon "check"}}{{.Result}}</p>{{end}}
+  {{if .Token}}
+    {{if .Entries}}
+    <ul class="plain">
+      {{range .Entries}}<li>{{.SeriesTitle}} · {{range $i, $e := .Episodes}}{{if $i}}, {{end}}{{$e}}{{end}}: {{.Release}}</li>{{end}}
+    </ul>
+    {{if eq .Action "reject"}}<p class="muted small">This blocks these releases; their episodes stay wanted and the next check proposes other releases.</p>{{end}}
+    <form method="post" action="/approval-link/{{.Token}}" class="stack">
+      <button type="submit" class="primary">{{if eq .Action "approve"}}Approve{{else}}Reject{{end}} {{len .Entries}}</button>
+    </form>
+    {{else}}
+    <p class="muted">Nothing is waiting any more: these picks were decided already or have expired.</p>
+    {{end}}
+  {{end}}
+  <p><a href="/approvals">Open the approval queue</a></p>
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

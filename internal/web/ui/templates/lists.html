@@ -1,0 +1,58 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Lists: the list accounts' cards (in _connections.html, shared with Overview), the frozen list
+     integrations, and which list entries count (anilist.statuses, household.progress). */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Lists</h1>
+{{template "settingsnav" "lists"}}
+{{template "restartnotice" $}}
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+
+<section class="panel" id="lists">
+  <h2>Anime lists</h2>
+  {{range .Cards}}{{template "conncard" .}}{{else}}{{template "emptyhelp" (list "No list is set up" "Add AniList, Kitsu or MyAnimeList below." "" "")}}{{end}}
+  {{/* POST /settings/lists/sync: a sync-only run, waited for; disabled while a run is in progress. */}}
+  <form method="post" action="/settings/lists/sync">
+    {{template "csrf" $.CSRF}}
+    <div class="actions"><button type="submit"{{if .Running}} disabled{{end}}>Sync now</button>{{if .Running}} <span class="muted">A run is in progress.</span>{{end}}</div>
+  </form>
+</section>
+
+<section class="panel" id="list-statuses">
+  <h2>Which entries count</h2>
+  {{with .Form}}
+  <form method="post" action="/settings/lists" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <fieldset{{fieldattr .Errs "statuses"}}>
+      <legend>Series to watch for</legend>
+      {{$errs := .Errs}}{{range .Statuses}}
+      <label class="check"><input type="checkbox" name="statuses" value="{{.Value}}"{{if .Checked}} checked{{end}}{{fieldattr $errs "statuses"}}> {{.Label}}</label>
+      {{end}}
+      <span class="hint">Series in an unchecked status are still listed, but nothing is downloaded for them.</span>
+      {{fielderr .Errs "statuses"}}
+    </fieldset>
+    <fieldset{{fieldattr .Errs "progress"}}>
+      <legend>When an episode counts as watched</legend>
+      <label class="check"><input type="radio" name="progress" value="min"{{if eq .Progress "min"}} checked{{end}}> When every account has watched it</label>
+      <label class="check"><input type="radio" name="progress" value="max"{{if eq .Progress "max"}} checked{{end}}> When any account has watched it</label>
+      <span class="hint">Only matters with two or more list accounts: decides when an episode counts as watched and is skipped.</span>
+      {{fielderr .Errs "progress"}}
+    </fieldset>
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{end}}
+</section>
+
+{{if .Add}}
+<details class="panel" id="add">
+  <summary><h2>Add an integration</h2></summary>
+  {{template "connaddbody" .Add}}
+</details>
+{{end}}
+
+{{range .Sections}}{{if and .Collapsed (or .Cards .Add)}}{{template "moreintegrations" .}}{{end}}{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

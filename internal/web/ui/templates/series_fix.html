@@ -1,0 +1,64 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+{{$s := .S}}
+<p class="crumb"><a href="/series/{{$s.ID}}">{{icon "left"}}{{$s.Title}}</a></p>
+<h1>Fix the match</h1>
+<p class="muted">What is wrong with <strong>{{$s.Title}}</strong>? Pick the one that fits; each fix applies at once.</p>
+
+<div class="cols">
+  <section class="panel" id="fix-folder">
+    <h2>Its files are in another folder</h2>
+    <p class="muted small">{{if $s.FolderPath}}Now: <code>{{derefStr $s.FolderPath}}</code>.{{else}}No folder is mapped.{{end}}
+      Choose the folder that holds this show; the scanner never changes a folder you chose.</p>
+    <form method="post" action="/series/{{$s.ID}}/fix" class="stack">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="problem" value="folder">
+      {{if eq $.Data.Problem "folder"}}{{with index $.Data.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}{{end}}
+      {{template "foldermap" .}}
+    </form>
+    {{if $s.FolderPath}}
+    <details class="danger"><summary>Forget this folder</summary>
+      <form method="post" action="/series/{{$s.ID}}/fix" class="inline-form">{{template "csrf" $.CSRF}}
+        <input type="hidden" name="problem" value="folder">
+        <span>Removes the link between this series and <code>{{derefStr $s.FolderPath}}</code>. No files are deleted.</span>
+        <button class="danger" name="action" value="clear" type="submit">Forget this folder</button>
+      </form>
+    </details>
+    {{end}}
+  </section>
+
+  <section class="panel" id="fix-name">
+    <h2>Releases use another title</h2>
+    <p class="muted small">Releases of this show are not found because they use a different name. Type that name as it appears in release titles.</p>
+    <form method="post" action="/series/{{$s.ID}}/fix" class="stack">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="problem" value="name">
+      {{if eq $.Data.Problem "name"}}{{with index $.Data.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}{{end}}
+      <label>The other title <input name="title" required maxlength="200" autocomplete="off" value="{{.Title}}"{{fieldattr .Errs "title"}}>{{fielderr .Errs "title"}}</label>
+      <div class="actions"><button class="primary" type="submit">Recognise this title</button></div>
+    </form>
+  </section>
+
+  <section class="panel" id="fix-release">
+    <h2>Releases of another show land here</h2>
+    <p class="muted small">Downloads for this series are really another show. Give the start of those release names and the show they belong to.</p>
+    <form method="post" action="/series/{{$s.ID}}/fix" class="stack">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="problem" value="release">
+      {{if eq $.Data.Problem "release"}}{{with index $.Data.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}{{end}}
+      <label>Release names start with <input name="key" required autocomplete="off" placeholder="e.g. [Group] Show Name" value="{{.Key}}"{{fieldattr .Errs "key"}}>{{fielderr .Errs "key"}}</label>
+      <label>They belong to
+        <select name="series" required{{fieldattr .Errs "series"}}>
+          <option value="">Choose…</option>
+          {{range .Others}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $.Data.Other}} selected{{end}}>{{.Title}}</option>{{end}}
+        </select>
+        {{fielderr .Errs "series"}}
+      </label>
+      <div class="actions"><button class="primary" type="submit">Send them there</button></div>
+    </form>
+  </section>
+</div>
+{{end}}
+{{end}}
+{{template "base" .}}

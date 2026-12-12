@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "title": "[ExampleSubs] Sousou no Frieren - 01 [1080p].mkv",
+      "info_hash": "3f2a9c1e7b4d5a6f8e9d0c1b2a3f4e5d6c7b8a90",
+      "torrent_url": "https://examplesite.example/download/1001.torrent",
+      "page_url": "https://examplesite.example/view/1001",
+      "size": 1503238553,
+      "seeders": 412,
+      "published": "2026-10-20T08:15:00Z"
+    },
+    {
+      "title": "[ExampleSubs] Sousou no Frieren - 02 [1080p].mkv",
+      "info_hash": "A1B2C3D4E5F60718293A4B5C6D7E8F9012345678",
+      "torrent_url": "https://examplesite.example/download/1002.torrent",
+      "page_url": "https://examplesite.example/view/1002",
+      "size": 1498112000,
+      "seeders": 87,
+      "published": "2026-10-20T09:02:00Z"
+    },
+    {
+      "title": "Sousou no Frieren batch (no info hash, dropped)",
+      "info_hash": "",
+      "torrent_url": "https://examplesite.example/download/1003.torrent",
+      "page_url": "https://examplesite.example/view/1003",
+      "size": 0,
+      "seeders": 3,
+      "published": "2026-10-19T12:00:00Z"
+    }
+  ]
+}

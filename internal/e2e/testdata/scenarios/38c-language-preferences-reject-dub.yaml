@@ -1,0 +1,29 @@
+name: a rejected dub is never downloaded, an avoided dub is only the last resort
+description: >
+  Rejecting dubs removes the English dub of Saga of Tanya the Evil Season 2 episode 1 from the
+  candidates even though it is the only release, so the episode stays unresolved and the decision
+  says why. Dual audio stays allowed, and a codec preference puts the HEVC dual-audio release
+  ahead of the AVC one although the AVC one has more seeders.
+config:
+  groups: [AnoZu, Yameii]
+  resolution: ["1080p"]
+  media:
+    global:
+      dub: reject
+      codecs: [hevc, avc]
+anilist:
+  - {id: 135865, progress: 0}
+feeds:
+  - {title: "[Yameii] Saga of Tanya the Evil - S02E01 v2 [English Dub] [CR WEB-DL 1080p H264 AAC] [A1B2C3D4]", seeders: 90}
+  - {title: "[AnoZu] Saga of Tanya the Evil - S02E02 [1080p x264] [Dual-Audio]", seeders: 90}
+  - {title: "[AnoZu] Saga of Tanya the Evil - S02E02 [1080p x265] [Dual-Audio]", seeders: 10}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 135865, episodes: "2", release: "[AnoZu] Saga of Tanya the Evil - S02E02 [1080p x265]"}
+      unresolved:
+        - {series: 135865, episodes: "1,3-12"}
+      decisions:
+        - {release: "S02E01 v2 [English Dub]", verdict: rejected, reason: "rejected: English dub (media policy: reject)"}
+        - {release: "[AnoZu] Saga of Tanya the Evil - S02E02 [1080p x264]", verdict: skipped, reason: "ranked lower: AVC codec"}

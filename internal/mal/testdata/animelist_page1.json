@@ -1,0 +1,5 @@
+{"data":[
+{"node":{"id":52991,"title":"Sousou no Frieren","main_picture":{"medium":"https://cdn.myanimelist.net/images/anime/1015/138006.jpg","large":"https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"}},"list_status":{"status":"watching","score":0,"num_episodes_watched":12,"is_rewatching":false,"updated_at":"2024-01-05T19:52:16+00:00"}},
+{"node":{"id":47917,"title":"Bocchi the Rock!","main_picture":{"medium":"https://cdn.myanimelist.net/images/anime/1448/127956.jpg"}},"list_status":{"status":"completed","score":9,"num_episodes_watched":12,"is_rewatching":false,"updated_at":"2023-01-05T19:52:16+00:00"}},
+{"node":{"id":9253,"title":"Steins;Gate","main_picture":{"medium":"https://cdn.myanimelist.net/images/anime/1935/127974.jpg"}},"list_status":{"status":"completed","score":10,"num_episodes_watched":24,"is_rewatching":true,"updated_at":"2024-02-01T10:00:00+00:00"}}
+],"paging":{"next":"https://api.myanimelist.net/v2/users/@me/animelist?offset=3&fields=list_status&limit=1000"}}

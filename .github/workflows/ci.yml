@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  # Nightly and manual runs bypass the test result cache, so every test runs at least once
+  # a day even when nothing it depends on changed.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels that pull request's run still queued or running: only
+# the latest commit's result counts. Every other run (push to main, nightly, manual) gets a
+# group of its own (the run id), so nothing cancels or queues it: a group per ref would make a
+# second merge to main cancel the first one's waiting run.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Caches: setup-go keeps the Go build, module and test result caches, and golangci-lint-action
+# golangci-lint's cache, in the GitHub Actions cache. Entries a pull request saves are visible
+# to that pull request only, so a PR job cannot plant entries that main's CI uses. See "CI" in
+# CONTRIBUTING.md.
+
+jobs:
+  # Decides whether check and test run. A pull request that changes only Markdown files skips
+  # them, unless Go code reads the file: a Markdown file whose name appears on a Go line with
+  # go:embed or ReadFile (the binary embeds docs/OPTIONS.md, tests read docs/AGENTS.md and
+  # docs/UI.md) runs everything, so does a file under testdata or of any other kind, and so does
+  # every event other than pull_request. A Go file that reads a doc another way (os.Open, a
+  # glob) is not seen here; main's CI still runs every test after the merge. A job-level skip
+  # rather than paths-ignore on the trigger: a skipped job still reports its status (as success)
+  # to the pull request, while a workflow that paths-ignore never starts reports nothing, which
+  # would leave a required check pending. Anything unexpected (no base commit, a failing git)
+  # counts as a code change.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the diff needs the base commit
+          persist-credentials: false
+
+      - name: Code or docs only
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          code=true
+          if [ "$EVENT" = pull_request ] && files=$(git diff --name-only --no-renames "$BASE_SHA...HEAD") && [ -n "$files" ]; then
+            code=false
+            while IFS= read -r f; do
+              case $f in
+                testdata/* | */testdata/*) code=true ;;
+                *.md)
+                  b=$(basename "$f")
+                  if git grep -q -E -e "(go:embed|ReadFile).*${b//./\\.}" -- '*.go'; then code=true; fi ;;
+                *) code=true ;;
+              esac
+              if [ "$code" = true ]; then echo "runs the checks: $f"; break; fi
+            done <<<"$files"
+          fi
+          echo "code=$code"
+          echo "code=$code" >>"$GITHUB_OUTPUT"
+
+  # Static checks and builds, in parallel with the tests. Not part of the nightly run, which
+  # is about running every test.
+  check:
+    needs: changes
+    if: github.event_name != 'schedule' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # make cross stamps the version from git describe
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./... && go vet -tags dev ./...
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@4afd733a84b1f43292c63897423277bb7f4313a9 # v8.0.0
+        with:
+          version: v2.15.0
+
+      - name: Shellcheck
+        run: |
+          command -v shellcheck >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck; }
+          make shellcheck
+
+      - name: Build cross binaries
+        run: make cross
+
+      # Only main's binaries are kept, and only for a week: nothing downloads them, and one
+      # upload per PR push would only fill the artifact storage.
+      - name: Upload binaries
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mimamori-binaries
+          path: dist/
+          retention-days: 7
+
+      # The Dockerfile is linted here; a real build is a host step of the release checklist
+      # (docs/DEPLOY.md). The binary is pinned and checked.
+      - name: Lint Dockerfile
+        env:
+          HADOLINT_VERSION: v2.12.0
+          # sha256 of hadolint-Linux-x86_64 v2.12.0, computed from the download and equal to the
+          # release's published .sha256. Pinned here, so a replaced release asset
+          # (and its replaced .sha256) fails the job. Bump both together.
+          HADOLINT_SHA256: 56de6d5e5ec427e17b74fa48d51271c7fc0d61244bf5c90e828aab8362d55010
+        run: |
+          # GitHub now and then answers a release download with an error: try again before
+          # failing the job. The checksum below decides whether the file is the right one.
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/hadolint" "https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VERSION}/hadolint-Linux-x86_64"
+          echo "${HADOLINT_SHA256}  $RUNNER_TEMP/hadolint" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/hadolint"
+          "$RUNNER_TEMP/hadolint" --failure-threshold error Dockerfile
+
+  # Pull requests run the suite without the race detector (several times faster; the agent loop
+  # runs the full check before it pushes). Push to main, the nightly run and manual runs run it
+  # under -race, so a data race shows on main minutes after the merge and again every night.
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    # The nightly run ignores cached test results and takes longer.
+    timeout-minutes: ${{ github.event_name == 'schedule' && 30 || 15 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+
+      # go test reuses a package's cached result only when the test binary (the package and
+      # everything it imports) and every file the tests read are unchanged. A checkout
+      # stamps files with the current time, so give them content-derived times instead.
+      - name: Content-derived file times
+        run: bash scripts/ci-content-mtimes.sh
+
+      # make test also runs the dev-tag tests.
+      - name: Test
+        if: github.event_name == 'pull_request'
+        run: make test
+
+      # GOTRACEBACK=system: when go test kills a hung test binary, the dump shows every goroutine
+      # with its runtime frames, the runtime's own included.
+      - name: Test (race)
+        if: github.event_name != 'pull_request'
+        env:
+          GOTRACEBACK: system
+          TESTFLAGS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-count=1' || '' }}
+        run: make test-race TESTFLAGS="$TESTFLAGS"

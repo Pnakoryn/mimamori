@@ -1,0 +1,418 @@
+# yaml-language-server: $schema=schema.json
+# Normalize(in, level) must return want. Run by TestRecognitionCases.
+cases:
+  # Tricky titles from the issue.
+  - name: "idolmaster lookup"
+    in: "iDOLM@STER"
+    level: lookup
+    want: "idolmaster"
+  - name: "idolmaster minimal"
+    in: "THE IDOLM@STER"
+    level: minimal
+    want: "idolmaster"
+  - name: "idolmaster cinderella"
+    in: "The iDOLM@STER Cinderella Girls"
+    level: lookup
+    want: "idolmastercinderellagirls"
+  - name: "rezero lookup"
+    in: "Re:Zero kara Hajimeru Isekai Seikatsu"
+    level: lookup
+    want: "rezerokarahajimeruisekaiseikatsu"
+  - name: "rezero minimal keeps colon"
+    in: "Re:Zero"
+    level: minimal
+    want: "re:zero"
+  - name: "rezero trigrams"
+    in: "Re:Zero"
+    level: trigrams
+    want: "re zero"
+  - name: "rezero season"
+    in: "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season"
+    level: lookup
+    want: "rezerokarahajimeruisekaiseikatsu2"
+  - name: "steins gate 0 lookup"
+    in: "Steins;Gate 0"
+    level: lookup
+    want: "steinsgate0"
+  - name: "steins gate 0 trigrams"
+    in: "Steins;Gate 0"
+    level: trigrams
+    want: "steins gate 0"
+  - name: "steins gate 0 minimal"
+    in: "Steins;Gate 0"
+    level: minimal
+    want: "steins;gate 0"
+  - name: "mob psycho III"
+    in: "Mob Psycho 100 III"
+    level: lookup
+    want: "mobpsycho1003"
+  - name: "mob psycho III minimal"
+    in: "Mob Psycho 100 III"
+    level: minimal
+    want: "mob psycho 100 3"
+  - name: "mob psycho II"
+    in: "Mob Psycho 100 II"
+    level: trigrams
+    want: "mob psycho 100 2"
+  - name: "86"
+    in: "86 -Eighty Six-"
+    level: trigrams
+    want: "86 eighty six"
+  # Roman numerals.
+  - name: "roman II"
+    in: "Sword Art Online II"
+    level: minimal
+    want: "sword art online 2"
+  - name: "roman IV"
+    in: "Overlord IV"
+    level: minimal
+    want: "overlord 4"
+  - name: "roman V"
+    in: "Hunter x Hunter V"
+    level: minimal
+    want: "hunter x hunter 5"
+  - name: "roman VI"
+    in: "Title VI"
+    level: minimal
+    want: "title 6"
+  - name: "roman VII"
+    in: "Title VII"
+    level: minimal
+    want: "title 7"
+  - name: "roman VIII"
+    in: "Title VIII"
+    level: minimal
+    want: "title 8"
+  - name: "roman IX"
+    in: "Title IX"
+    level: minimal
+    want: "title 9"
+  - name: "roman XI"
+    in: "Title XI"
+    level: minimal
+    want: "title 11"
+  - name: "roman XII"
+    in: "Title XII"
+    level: minimal
+    want: "title 12"
+  - name: "roman XIII"
+    in: "Title XIII"
+    level: minimal
+    want: "title 13"
+  - name: "roman I skipped"
+    in: "Rocky I"
+    level: minimal
+    want: "rocky i"
+  - name: "roman X skipped"
+    in: "Project X"
+    level: minimal
+    want: "project x"
+  - name: "roman XIV not mapped"
+    in: "Title XIV"
+    level: minimal
+    want: "title xiv"
+  - name: "roman inside word untouched"
+    in: "Vivid Strike"
+    level: minimal
+    want: "vivid strike"
+  - name: "roman unicode numeral"
+    in: "Title Ⅲ"
+    level: minimal
+    want: "title 3"
+  - name: "roman lowercase"
+    in: "title iii"
+    level: minimal
+    want: "title 3"
+  # Ordinals and seasons.
+  - name: "ordinal first"
+    in: "First Love"
+    level: minimal
+    want: "1st love"
+  - name: "ordinal second"
+    in: "Second Raid"
+    level: minimal
+    want: "2nd raid"
+  - name: "ordinal ninth"
+    in: "Ninth Hour"
+    level: minimal
+    want: "9th hour"
+  - name: "2nd season"
+    in: "Kono Subarashii 2nd Season"
+    level: minimal
+    want: "kono subarashii 2"
+  - name: "second season"
+    in: "Kono Subarashii Second Season"
+    level: minimal
+    want: "kono subarashii 2"
+  - name: "third season"
+    in: "Title Third Season"
+    level: minimal
+    want: "title 3"
+  - name: "3rd series"
+    in: "Title 3rd Series"
+    level: minimal
+    want: "title 3"
+  - name: "season 2"
+    in: "Title Season 2"
+    level: minimal
+    want: "title 2"
+  - name: "series 2"
+    in: "Title Series 2"
+    level: minimal
+    want: "title 2"
+  - name: "season2 joined"
+    in: "Title Season2"
+    level: minimal
+    want: "title 2"
+  - name: "s2"
+    in: "Sousou no Frieren S2"
+    level: minimal
+    want: "sousou no frieren 2"
+  - name: "s10"
+    in: "Title S10"
+    level: minimal
+    want: "title 10"
+  - name: "season words equal"
+    in: "Title 2nd Season"
+    level: lookup
+    want: "title2"
+  - name: "standalone ordinal digits kept"
+    in: "Fate 2nd"
+    level: minimal
+    want: "fate 2nd"
+  - name: "s inside word untouched"
+    in: "Mobile Suit s"
+    level: minimal
+    want: "mobile suit s"
+  # Transliteration.
+  - name: "o macron"
+    in: "Ōkami-san"
+    level: minimal
+    want: "oukami-san"
+  - name: "o macron lower"
+    in: "Shōnen Maid"
+    level: minimal
+    want: "shounen maid"
+  - name: "u macron"
+    in: "Yūsha"
+    level: minimal
+    want: "yuusha"
+  - name: "U macron upper"
+    in: "YŪSHA"
+    level: minimal
+    want: "yuusha"
+  - name: "a macron stripped"
+    in: "Maō"
+    level: minimal
+    want: "maou"
+  - name: "multiplication sign"
+    in: "Hunter×Hunter"
+    level: minimal
+    want: "hunterxhunter"
+  - name: "modifier colon"
+    in: "Fate꞉ Zero"
+    level: minimal
+    want: "fate: zero"
+  - name: "accent stripped"
+    in: "Pokémon"
+    level: minimal
+    want: "pokemon"
+  - name: "umlaut stripped"
+    in: "Über"
+    level: minimal
+    want: "uber"
+  - name: "ligature NFKC"
+    in: "ﬁght"
+    level: minimal
+    want: "fight"
+  - name: "fullwidth NFKC"
+    in: "ＦＵＬＬ　ＷＩＤＴＨ"
+    level: minimal
+    want: "full width"
+  - name: "casefold sharp s"
+    in: "Straße"
+    level: minimal
+    want: "strasse"
+  # Word replacements.
+  - name: "ampersand"
+    in: "Tom & Jerry"
+    level: minimal
+    want: "tom and jerry"
+  - name: "ampersand tight"
+    in: "R&B"
+    level: lookup
+    want: "randb"
+  - name: "drop the"
+    in: "The Melancholy of Haruhi"
+    level: minimal
+    want: "melancholy of haruhi"
+  - name: "drop the animation"
+    in: "Hellsing The Animation"
+    level: minimal
+    want: "hellsing"
+  - name: "the in the middle"
+    in: "Tower of the Gods"
+    level: minimal
+    want: "tower of gods"
+  - name: "there kept"
+    in: "There She Is"
+    level: minimal
+    want: "there she is"
+  - name: "drop episode"
+    in: "Title Episode 5"
+    level: minimal
+    want: "title 5"
+  - name: "drop (tv)"
+    in: "Title (TV)"
+    level: minimal
+    want: "title"
+  - name: "drop fullwidth (tv)"
+    in: "Title（TV）"
+    level: minimal
+    want: "title"
+  - name: "oad"
+    in: "Title OAD"
+    level: minimal
+    want: "title ova"
+  - name: "oav"
+    in: "Title OAV"
+    level: minimal
+    want: "title ova"
+  - name: "specials"
+    in: "Title Specials"
+    level: minimal
+    want: "title sp"
+  - name: "special"
+    in: "Title Special"
+    level: minimal
+    want: "title sp"
+  - name: "specialist untouched"
+    in: "Specialist"
+    level: minimal
+    want: "specialist"
+  # Levels.
+  - name: "apostrophe dropped"
+    in: "Hell's Paradise"
+    level: trigrams
+    want: "hells paradise"
+  - name: "curly apostrophe"
+    in: "Jigokuraku ’Hell’"
+    level: lookup
+    want: "jigokurakuhell"
+  - name: "apostrophe kept at minimal"
+    in: "Hell's Paradise"
+    level: minimal
+    want: "hell's paradise"
+  - name: "hyphen to space"
+    in: "Kaguya-sama wa Kokurasetai"
+    level: trigrams
+    want: "kaguya sama wa kokurasetai"
+  - name: "hyphen removed lookup"
+    in: "Kaguya-sama wa Kokurasetai"
+    level: lookup
+    want: "kaguyasamawakokurasetai"
+  - name: "whitespace collapsed"
+    in: "  A   B\tC  "
+    level: minimal
+    want: "a b c"
+  - name: "trailing punct removed at lookup"
+    in: "K-ON!!"
+    level: lookup
+    want: "kon"
+  - name: "full strips year"
+    in: "Title (2019)"
+    level: full
+    want: "title"
+  - name: "lookup keeps year"
+    in: "Title (2019)"
+    level: lookup
+    want: "title2019"
+  - name: "full strips bracket"
+    in: "Title [Uncensored]"
+    level: full
+    want: "title"
+  - name: "full strips two groups"
+    in: "Title (2019) [BD]"
+    level: full
+    want: "title"
+  - name: "full strips trailing punct"
+    in: "Title -Subtitle-"
+    level: full
+    want: "titlesubtitle"
+  - name: "full strips cjk bracket"
+    in: "タイトル【完全版】"
+    level: full
+    want: "タイトル"
+  - name: "full strips tilde"
+    in: "Title ~"
+    level: full
+    want: "title"
+  - name: "full keeps inner brackets"
+    in: "Re (Zero) Title"
+    level: full
+    want: "rezerotitle"
+  - name: "full nothing left falls back"
+    in: "(2019)"
+    level: full
+    want: "2019"
+  - name: "full numeric ending kept"
+    in: "Steins;Gate 0"
+    level: full
+    want: "steinsgate0"
+  # Japanese / Unicode.
+  - name: "kana kept"
+    in: "ひぐらしのなく頃に"
+    level: lookup
+    want: "ひぐらしのなく頃に"
+  - name: "dakuten kept"
+    in: "がっこうぐらし"
+    level: lookup
+    want: "がっこうぐらし"
+  - name: "dakuten decomposed input"
+    in: "が"
+    level: minimal
+    want: "が"
+  - name: "katakana halfwidth NFKC"
+    in: "ｶﾞﾝﾀﾞﾑ"
+    level: minimal
+    want: "ガンダム"
+  - name: "cjk symbol removed"
+    in: "魔法少女まどか☆マギカ"
+    level: lookup
+    want: "魔法少女まどかマギカ"
+  - name: "middle dot removed"
+    in: "ソードアート・オンライン"
+    level: lookup
+    want: "ソードアートオンライン"
+  - name: "cjk spaces"
+    in: "進撃の巨人　Season 2"
+    level: minimal
+    want: "進撃の巨人 2"
+  - name: "hangul kept"
+    in: "나 혼자만 레벨업"
+    level: trigrams
+    want: "나 혼자만 레벨업"
+  - name: "cyrillic casefold"
+    in: "Атака Титанов"
+    level: minimal
+    want: "атака титанов"
+  - name: "empty"
+    in: ""
+    level: full
+    want: ""
+  - name: "only punctuation"
+    in: "!!!"
+    level: lookup
+    want: ""
+  - name: "digits only"
+    in: "86"
+    level: full
+    want: "86"
+  - name: "title is just the"
+    in: "The"
+    level: minimal
+    want: ""
+  - name: "unknown level behaves like lookup"
+    in: "A-B"
+    level: unknown
+    want: "ab"

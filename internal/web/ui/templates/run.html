@@ -1,0 +1,48 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<p class="crumb"><a href="/runs">{{icon "left"}}Runs</a></p>
+<h1>Run #{{.Run.ID}} <span class="badge {{tone .Run.Status}}">{{.Run.Status}}</span>{{if .Run.DryRun}} <span class="badge warn">dry</span>{{end}}</h1>
+<p class="muted">{{.Run.Kind}} · started {{ts .Run.StartedAt}} · took {{dur .Run.StartedAt .Run.FinishedAt}}</p>
+{{if .Run.Error}}<p class="alert bad">{{icon "x"}}{{.Run.Error}}</p>{{end}}
+{{if .Run.Degraded}}<p class="alert warn">{{icon "warn"}}The run went on after a step failed: {{join .Run.Degraded ", "}}. See the steps below.</p>{{end}}
+
+{{if .Counters}}
+<dl class="data">{{range .Counters}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+{{end}}
+{{if .Steps}}
+<details{{if .Run.Degraded}} open{{end}}>
+  <summary>Steps ({{len .Steps}})</summary>
+  <ul class="plain">
+    {{range .Steps}}<li><strong>{{.Name}}</strong> <span class="badge {{tone .Status}}">{{.Status}}</span> {{.Summary}}{{if .Error}} <span class="bad-text">{{.Error}}</span>{{end}}</li>{{end}}
+  </ul>
+</details>
+{{end}}
+
+<section class="panel" id="picks">
+  <h2>Picks</h2>
+  {{if .Picks}}
+  <table class="stack-sm">
+    <thead><tr><th>Release</th><th>Series</th><th>Episodes</th></tr></thead>
+    <tbody>
+    {{range .Picks}}
+    <tr>
+      <td data-label="Release" class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.InfoHash}}</code>{{end}}</td>
+      <td data-label="Series">{{if .SeriesID}}<a href="/series/{{.SeriesID}}">{{or .SeriesTitle (printf "series %d" .SeriesID)}}</a>{{else}}<span class="muted">unidentified</span>{{end}}</td>
+      <td data-label="Episodes">{{if .Episodes}}{{.Episodes}}{{else}}<span class="muted">–</span>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else if .NoDecisions}}<p class="muted">This run's decisions are no longer kept (2 days).</p>
+  {{else}}<p class="muted">This run picked no release.</p>{{end}}
+</section>
+
+<section class="panel" id="decisions">
+  <h2>Why was this picked or skipped?</h2>
+  <p class="muted small">Look up the decisions of this run about releases, by episode or a part of the release title; leave both empty for all of them. Decisions are kept for 2 days (and those of each series' latest run).</p>
+  {{template "decisionsearch" .Search}}
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

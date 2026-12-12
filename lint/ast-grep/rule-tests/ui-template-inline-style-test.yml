@@ -1,0 +1,8 @@
+id: ui-template-inline-style
+valid:
+  - "<p class=\"muted\">{{.Text}}</p>"
+  - "<link rel=\"stylesheet\" href=\"/static/app.css{{.Asset}}\">"
+invalid:
+  - "<p style=\"color: #ff0000\">x</p>"
+  - "<div style=\"font-size: 12px\">{{.X}}</div>"
+  - "<style>.a { color: red; }</style>"

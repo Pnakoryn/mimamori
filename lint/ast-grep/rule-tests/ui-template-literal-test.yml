@@ -1,0 +1,14 @@
+id: ui-template-literal
+valid:
+  - "<svg class=\"i\" viewBox=\"0 0 16 16\"><use href=\"/static/icons.svg#i-add\"/></svg>"
+  - "<symbol id=\"i-dot\"><circle fill=\"currentColor\" stroke=\"none\" r=\"3\"/></symbol>"
+  - "<rect width=\"1\" height=\"1\" fill=\"{{.}}\"/>"
+  - "<rect fill=\"var(--accent)\" stroke=\"transparent\"/>"
+  - "<a href=\"#add\">Add</a>"
+invalid:
+  - "<rect fill=\"#ff7a1a\"/>"
+  - "<path stroke=\"rgb(255 0 0)\"/>"
+  - "<circle fill=\"red\"/>"
+  - "<stop stop-color=\"#000\"/>"
+  - "<text font-size=\"12\">x</text>"
+  - "<text font-family=\"Inter\">x</text>"

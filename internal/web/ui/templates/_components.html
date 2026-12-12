@@ -1,0 +1,95 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Shared UI partials; the CSS for each is in static/app.css. Plain markup (.panel, .badge, .alert,
+     .btn, dl.data, .fields) needs no partial. */}}
+
+{{/* The episode bar: aired, on disk and watched counts as SVG rect widths (no style attribute: the CSP forbids it). Argument: an epBar. */}}
+{{define "epbar"}}<div class="epbar-wrap">
+  <svg class="epbar{{if .Open}} open{{end}}" viewBox="0 0 {{.Scale}} 1" preserveAspectRatio="none" role="img" aria-label="{{.Label}}">
+    <rect class="track" x="0" y="0" width="{{.Scale}}" height="1"/>
+    {{if .Aired}}<rect class="aired" x="0" y="0" width="{{.Aired}}" height="1"/>{{end}}
+    {{if .OnDisk}}<rect class="disk" x="0" y="0" width="{{.OnDisk}}" height="1"/>{{end}}
+    {{if .Watched}}<rect class="watched" x="0" y="0" width="{{.Watched}}" height="1"/>{{end}}
+  </svg>
+  <span class="muted small">{{.Label}}</span>
+</div>{{end}}
+
+{{/* A dashed placeholder for a list with nothing in it. The argument is the sentence shown. */}}
+{{define "empty"}}<div class="empty"><p>{{.}}</p></div>{{end}}
+
+{{/* The same with a bold lead line, a hint and a link: {{template "emptyhelp" (list "Title" "Hint" "/href" "Label")}}. */}}
+{{/* The slot: one airing episode as a link to its series, with the time (UTC), the episode, the title and the state
+     as an icon and a word. The week guide and the calendar draw it. Argument: a calendarEntry. */}}
+{{define "slot"}}<a class="slot {{.Kind}}" href="/series/{{.SeriesID}}" title="{{.Title}}">
+  <span class="slot-when">{{.At.Format "15:04"}} · Ep {{.Episode}}</span>
+  <span class="slot-title">{{.Title}}</span>
+  <span class="slot-state">{{with .Kind}}{{icon (stateIcon .)}}{{end}}{{.Label}}</span>
+</a>{{end}}
+
+{{/* The compact slot of the calendar's month view: one line of the state icon, the episode and the title cut with an
+     ellipsis; the time and the state word are there for a screen reader (and, up to 40rem, shown: then it is the
+     three-part slot). Argument: a calendarEntry. */}}
+{{define "slotcompact"}}<a class="slot compact {{.Kind}}" href="/series/{{.SeriesID}}" title="{{.Title}}">
+  <span class="slot-state">{{with .Kind}}{{icon (stateIcon .)}}{{end}}<span class="sr-only">{{.Label}} </span></span>
+  <span class="slot-when"><span class="sr-only">{{.At.Format "15:04"}} · </span>Ep {{.Episode}}</span>
+  <span class="slot-title">{{.Title}}</span>
+</a>{{end}}
+
+{{define "emptyhelp"}}<div class="empty"><strong>{{index . 0}}</strong><p>{{index . 1}}</p>{{if index . 2}}<a class="btn" href="{{index . 2}}">{{index . 3}}</a>{{end}}</div>{{end}}
+
+{{/* The result of a connection test or of the doctor (a checksView): the hints of the failed and warned checks
+     as sentences first, the single checks with their raw detail in a closed block, the ones not run once at its end. */}}
+{{/* The download client is not known to work (a clientCheck): the wizard's last step and the auto-mode confirmation. */}}
+{{define "clientwarn"}}
+  {{- if eq .State "not set up"}}No download client is set up.
+  {{- else if eq .State "failing"}}Download client {{.Name}}: its last test failed.{{with .Problem}} {{.}}{{end}}
+  {{- else}}Download client {{.Name}}: it has not been tested yet.{{end}} Runs cannot add releases until it works.
+{{- end}}
+
+{{define "checks"}}
+  {{if .Failed}}<div class="alert bad" role="alert">{{icon "x"}}
+    {{- if eq (len .Fails) 1}}{{with index .Fails 0}}{{.Text}}{{if .Link}} <a href="{{.Link}}">{{.Label}}</a>{{end}}{{end}}
+    {{- else}}<ul class="plain tight">{{range .Fails}}<li>{{.Text}}{{if .Link}} <a href="{{.Link}}">{{.Label}}</a>{{end}}</li>{{end}}</ul>{{end}}</div>
+  {{- else if .NoTest}}<p class="alert info">{{icon "info"}}Not tested: this connection has no test.</p>
+  {{- else}}<p class="alert ok">{{icon "check"}}{{.Pass}}</p>{{end}}
+  {{range .Warns}}<p class="alert warn">{{icon "warn"}}{{.Text}}{{if .Link}} <a href="{{.Link}}">{{.Label}}</a>{{end}}</p>{{end}}
+  <details>
+  <summary>All checks</summary>
+  <table class="stack-sm">
+    <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td data-label="Check">{{.Name}}</td>
+      <td data-label="Result"><span class="badge {{tone .Status}}">{{.Status}}</span></td>
+      <td data-label="Detail">{{.Detail}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{with .NotRun}}<p class="muted">{{len .}} {{if eq (len .) 1}}check{{else}}checks{{end}} not run: {{join . ", "}}{{with $.NotRunWhy}} ({{join . "; "}}){{end}}.</p>{{end}}
+  </details>
+{{end}}
+
+{{/* The sources that failed during a search or a preview (a sourceFailure): one sentence, the raw errors in a closed block. */}}
+{{define "srcfail"}}<div class="alert {{.Tone}}" role="alert">{{toneIcon .Tone}}{{.Sentence}}
+  <details><summary>Technical detail</summary><ul class="plain tight small">{{range .Errors}}<li><code>{{.}}</code></li>{{end}}</ul></details></div>{{end}}
+
+{{/* The pending restart: directly under the Settings tabs while a restart setting changed since
+     start, an info alert in words ("Backup schedule and 2 more changes apply after a restart.") with a
+     neutral confirmation. It also loads restart.js, once per page, for Advanced's own Restart.
+     Argument: the page; reads .Restart (a *restartNotice, nil outside Settings). */}}
+{{define "restartnotice"}}{{with .Restart}}
+{{if .Text}}<div class="alert info" id="restart-notice">{{icon "info"}}{{.Text}}
+  {{if .CanRestart}}<details class="confirm"><summary>Restart now</summary>{{template "restartform" .}}</details>{{end}}
+</div>{{end}}
+{{if .Script}}<script src="/static/restart.js{{$.Asset}}" defer></script>{{end}}
+{{end}}{{end}}
+
+{{/* The confirmed restart: the sentence about what it interrupts (the built-in client stops with the service; another client goes on) and a
+     default button; restart.js
+     posts it and reloads once the service answers again. Argument: a *restartNotice. */}}
+{{define "restartform"}}<form method="post" action="/api/restart" class="inline-form" data-listen="{{.NewListen}}" data-csrf="{{.CSRF}}">
+  <span>The service is away for a few seconds. A check that is running is stopped and starts again at the next scheduled time; {{if .Embedded}}downloads in the built-in client pause until it is back{{else}}downloads in the download client go on{{end}}.</span>
+  <button type="submit">Restart the service</button>
+  <span class="muted small" role="status"></span>
+</form>{{end}}

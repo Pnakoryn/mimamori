@@ -1,0 +1,27 @@
+name: singles first, a batch only for the episodes no single covers
+description: >
+  Spy x Family has episodes 1-6 on disk. Singles exist for 7-10, and a 01-12 batch is the
+  only source of 11-12. The batch is under the 70 % mark (6 of its 12 episodes are wanted)
+  so singles come first; the batch then fills the gap.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 140960}
+library:
+  - "SPYxFAMILY/SPYxFAMILY - 01.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 02.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 03.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 04.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 05.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 06.mkv"
+feeds:
+  - {title: "[SubsPlease] SPY x FAMILY - %02d (1080p) [ABCD1234].mkv", from: 7, to: 10}
+  - {title: "[SubsPlease] SPY x FAMILY (01-12) (1080p) [Batch]", size_mb: 9000}
+steps:
+  - dry_run: true
+    expect:
+      inventory: {140960: "1-6"}
+      # The batch replaces the four singles it contains (DESIGN 4.2.3).
+      picks:
+        - {series: 140960, episodes: "7-12", batch: true, release: "(01-12)"}
+      unresolved: []

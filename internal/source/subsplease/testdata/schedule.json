@@ -1,0 +1,61 @@
+{
+  "tz": "UTC",
+  "schedule": {
+    "Monday": [
+      {
+        "title": "Doumo, Suki na Hito ni Horegusuri wo Irai sareta Majo desu.",
+        "page": "doumo-suki-na-hito-ni-horegusuri-wo-irai-sareta-majo-desu",
+        "image_url": "/wp-content/uploads/2026/10/160033.jpg",
+        "time": "12:30"
+      },
+      {
+        "title": "Tensei Goblin dakedo Shitsumon Aru",
+        "page": "tensei-goblin-dakedo-shitsumon-aru",
+        "image_url": "/wp-content/uploads/2026/10/159941.jpg",
+        "time": "13:00"
+      }
+    ],
+    "Tuesday": [
+      {
+        "title": "Kyouran Reijou Nia Liston",
+        "page": "kyouran-reijou-nia-liston",
+        "image_url": "/wp-includes/images/image-coming-soon-placeholder.png",
+        "time": "12:55"
+      },
+      {
+        "title": "Shiotaiou no Satou-san ga Ore ni dake Amai",
+        "page": "shiotaiou-no-satou-san-ga-ore-ni-dake-amai",
+        "image_url": "/wp-content/uploads/2026/10/160129.jpg",
+        "time": "13:30"
+      }
+    ],
+    "Saturday": [
+      {
+        "title": "Keroro Gunsou (2026)",
+        "page": "keroro-gunsou-2026",
+        "image_url": "/wp-content/uploads/2026/10/160110.jpg",
+        "time": "01:00"
+      },
+      {
+        "title": "Rilakkuma",
+        "page": "rilakkuma",
+        "image_url": "/wp-content/uploads/2026/04/155696.jpg",
+        "time": "02:00"
+      }
+    ],
+    "Sunday": [
+      {
+        "title": "Meitantei Precure!",
+        "page": "meitantei-precure",
+        "image_url": "/wp-content/uploads/2026/02/154944.jpg",
+        "time": "01:30"
+      },
+      {
+        "title": "Ace of Diamond Act II S2",
+        "page": "ace-of-diamond-act-ii-s2",
+        "image_url": "/wp-content/uploads/2026/04/154245.jpg",
+        "time": "09:00"
+      }
+    ]
+  }
+}

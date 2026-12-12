@@ -1,0 +1,30 @@
+/mimamori
+/mimamori.exe
+/dist/
+*.db
+*.db-*
+/config.toml
+.env
+.claude/settings.local.json
+deploy/proxmox/deploy.env
+
+.env.e2e
+/.dev/
+*.test
+
+/tools/ui-check/node_modules/
+
+# The maintainer's local agent setup (agent-harness, agent-loop, Beads, opencode, skills). It is
+# installed and updated per machine and is not part of the project: nothing in the build, the tests
+# or CI reads it. Contributors can ignore these paths.
+/.harness/
+/.loop/
+/.beads/
+/.agents/
+/.apm/
+/.claude/settings.json
+/.claude/skills/
+/opencode.json
+.dolt/
+.beads-credential-key
+*.gate.lock*

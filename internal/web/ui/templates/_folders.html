@@ -1,0 +1,25 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The Folders form of Settings, Library, which setup step 4 shows as well. Argument: foldersView;
+     Action is where it posts, Errs the errors of a refused save by field name. The library preview follows it. */}}
+{{define "folderform"}}
+<form method="post" action="{{.Action}}" class="stack narrow-form">
+  {{template "csrf" .CSRF}}
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{$f := firstErr .Errs "library_root" "download_dir" "archive_root"}}
+  <div><label>Library folder <input name="library_root" value="{{.Library}}" placeholder="/mnt/anime" autocomplete="off" spellcheck="false" required{{fieldattr .Errs "library_root"}}{{focus $f "library_root"}}>{{fielderr .Errs "library_root"}}</label></div>
+  <div><label>Download folder <input name="download_dir" value="{{.Download}}" placeholder="/mnt/downloads (optional)" autocomplete="off" spellcheck="false"{{fieldattr .Errs "download_dir"}}{{focus $f "download_dir"}}>{{fielderr .Errs "download_dir"}}</label></div>
+  <div><label>Archive folder <input name="archive_root" value="{{.Archive}}" placeholder="/mnt/anime-archive (optional)" autocomplete="off" spellcheck="false"{{fieldattr .Errs "archive_root"}}{{focus $f "archive_root"}}>
+      <span class="hint">Optional. Shows marked COMPLETED on your list move here from the library. Empty: off.</span>{{fielderr .Errs "archive_root"}}</label></div>
+  <div class="actions"><button class="primary" type="submit">{{.SaveLabel}}</button></div>
+</form>
+{{template "librarypreview" .Preview}}
+{{end}}
+
+{{/* The library preview (libraryPreview), shown by setup step 4 and the Folders card. */}}
+{{define "librarypreview"}}{{with .}}
+<h3>What is there</h3>
+{{if .Err}}<p class="alert bad">{{icon "x"}}{{.Err}}</p>{{else}}
+<p>{{.Folders}} folders and {{if .AtLeast}}at least {{end}}{{.Files}} video files. {{if .Sample}}For example: {{range $i, $n := .Sample}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}.{{end}}</p>
+<p class="muted">Matching the folders to your list happens in the next check; folders that match nothing are shown on the dashboard then.</p>
+{{end}}
+{{end}}{{end}}

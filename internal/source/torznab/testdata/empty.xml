@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Nyaa.si</title>
+    <description>Nyaa.si via Prowlarr</description>
+    <link>http://prowlarr.example:9696/1/</link>
+    <language>en-US</language>
+    <category>search</category>
+  </channel>
+</rss>

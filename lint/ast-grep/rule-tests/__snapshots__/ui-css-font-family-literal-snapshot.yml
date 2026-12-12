@@ -1,0 +1,72 @@
+id: ui-css-font-family-literal
+snapshots:
+  '.a { font-family: "Inter"; }':
+    labels:
+    - source: '"Inter"'
+      style: primary
+      start: 18
+      end: 25
+    - source: font-family
+      style: secondary
+      start: 5
+      end: 16
+    - source: 'font-family: "Inter";'
+      style: secondary
+      start: 5
+      end: 26
+  '.a { font-family: Inter, sans-serif; }':
+    labels:
+    - source: Inter
+      style: primary
+      start: 18
+      end: 23
+    - source: font-family
+      style: secondary
+      start: 5
+      end: 16
+    - source: 'font-family: Inter, sans-serif;'
+      style: secondary
+      start: 5
+      end: 36
+  '.a { font-family: monospace; }':
+    labels:
+    - source: monospace
+      style: primary
+      start: 18
+      end: 27
+    - source: font-family
+      style: secondary
+      start: 5
+      end: 16
+    - source: 'font-family: monospace;'
+      style: secondary
+      start: 5
+      end: 28
+  '.a { font: 600 var(--t-sm)/1.5 "JetBrains Mono"; }':
+    labels:
+    - source: '"JetBrains Mono"'
+      style: primary
+      start: 31
+      end: 47
+    - source: font
+      style: secondary
+      start: 5
+      end: 9
+    - source: 'font: 600 var(--t-sm)/1.5 "JetBrains Mono";'
+      style: secondary
+      start: 5
+      end: 48
+  '.a { font: 600 var(--t-sm)/1.5 serif; }':
+    labels:
+    - source: serif
+      style: primary
+      start: 31
+      end: 36
+    - source: font
+      style: secondary
+      start: 5
+      end: 9
+    - source: 'font: 600 var(--t-sm)/1.5 serif;'
+      style: secondary
+      start: 5
+      end: 37

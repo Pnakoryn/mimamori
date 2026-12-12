@@ -1,0 +1,35 @@
+name: continuous numbering into the only listed season
+description: >
+  Only Re:Zero's 4th season (AniList 189046, 19 episodes) is on the list; seasons 1-3 are
+  not in the catalog. The library folder holds the 4th season's episodes 1-13 by their own
+  numbers and SubsPlease's "- 80" to "- 82", which number on from season 1. The
+  anime-relations rule "21355:67-85 -> 189046:1-19" leads into the listed season, so they
+  are episodes 14-16 although its source is untracked: the inventory is 1-16 and
+  only 17-19 are wanted. On nyaa, Erai-raws' "- 83" and "- 84" (the group the series is locked to, inferred from its files) are picked as 17 and 18;
+  "- 80" and the "4th Season - 14" release are not picked again, and the
+  "- 14" (season 1's own episode) is not taken for the 4th season.
+  The tree is the fixture of internal/library/testdata/layouts/continuous.
+config:
+  groups: [SubsPlease, Erai-raws]
+anilist:
+  - {id: 189046, progress: 13}
+library_from: internal/library/testdata/layouts/continuous/library
+feeds:
+  - {title: "[Erai-raws] Re Zero kara Hajimeru Isekai Seikatsu - 84 [1080p][Multiple Subtitle].mkv"}
+  - {title: "[Erai-raws] Re Zero kara Hajimeru Isekai Seikatsu - 83 [1080p][Multiple Subtitle].mkv"}
+  - {title: "[Erai-raws] Re Zero kara Hajimeru Isekai Seikatsu - 80 [1080p][Multiple Subtitle].mkv"}
+  - {title: "[Erai-raws] Re Zero kara Hajimeru Isekai Seikatsu - 14 [1080p][Multiple Subtitle].mkv"}
+  - {title: "[Erai-raws] Re Zero kara Hajimeru Isekai Seikatsu 4th Season - 14 [1080p][Multiple Subtitle].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        189046: "1-16"
+      unknown: []
+      episodes_wanted: 3
+      picks:
+        - {series: 189046, episodes: "17", release: "- 83 ["}
+        - {series: 189046, episodes: "18", release: "- 84 ["}
+      unresolved:
+        - {series: 189046, episodes: "19", reason: "no usable release found"}

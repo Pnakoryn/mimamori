@@ -1,0 +1,1 @@
+(function(){"use strict";function e(){for(var t=decodeURIComponent(location.hash.slice(1)),e=t&&document.getElementById(t);e;e=e.parentElement)e.tagName==="DETAILS"&&(e.open=!0)}e(),window.addEventListener("hashchange",e)})()

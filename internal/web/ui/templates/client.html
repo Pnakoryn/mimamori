@@ -1,0 +1,43 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Download client: the client's card (qBittorrent or the built-in client), the
+     clients that can be added and the frozen ones. The cards are in _connections.html. */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Download client</h1>
+{{template "settingsnav" "client"}}
+{{template "restartnotice" $}}
+<p class="muted">The client that downloads the releases this service picks, with its status and a test. Its password is stored encrypted and never shown again; a value set through an environment variable or a file of the configuration takes precedence and cannot be changed here. <a href="/doctor">Run all checks</a></p>
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+
+<section class="panel" id="client">
+  <h2>Download client</h2>
+  {{range .Cards "client"}}{{template "conncard" .}}{{else}}<p class="muted">No download client is set up; Add a client below lists the ones there are.</p>{{end}}
+</section>
+
+{{if .Add}}
+<details class="panel" id="add">
+  <summary><h2>Add a client</h2></summary>
+  <p class="muted">Adding a client replaces {{.ClientNow}}. This is refused while downloads are running in it, so nothing is lost or downloaded twice.</p>
+  {{template "connaddbody" .Add}}
+</details>
+{{end}}
+
+{{range .Sections}}{{if and .Collapsed (or .Cards .Add)}}
+<details class="panel" id="more-integrations">
+  <summary><h2>{{.Title}}</h2></summary>
+  <p class="muted">These clients are kept and still work, but they are not actively developed:
+    they get no new features, and an upstream change that breaks one removes it. The one set up
+    has its card here; adding another replaces {{$.Data.ClientNow}}, which is refused while
+    downloads are running in it.</p>
+  {{range .Cards}}{{template "conncard" .}}{{end}}
+  {{if .Add}}
+  <ul class="plain">
+    {{range .Add}}{{range .Items}}{{template "connadditem" .}}{{end}}{{end}}
+  </ul>
+  {{end}}
+</details>
+{{end}}{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

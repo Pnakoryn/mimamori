@@ -1,0 +1,36 @@
+name: dry run plans singles when a batch would mostly re-download
+description: >
+  Bocchi the Rock! has episodes 1-5 on disk. A batch 01~12 exists, but only 7 of its 12
+  episodes are wanted (below batch_min_coverage), so the planner picks the seven singles.
+  Dry run: nothing is sent to qBittorrent, not even a login.
+config:
+  groups: [SubsPlease, Erai-raws]
+anilist:
+  - {id: 130003, progress: 5}
+library:
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+feeds:
+  - {title: "[Erai-raws] Bocchi the Rock! - 01 ~ 12 [1080p][Multiple Subtitle]", size_mb: 8000}
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+steps:
+  - dry_run: true
+    expect:
+      steps: {sync: ok, scan: ok, track: skipped, dispatch: ok}
+      inventory: {130003: "1-5"}
+      episodes_wanted: 7
+      picks:
+        - {series: 130003, episodes: "6", release: "- 06 (1080p)"}
+        - {series: 130003, episodes: "7", release: "- 07 (1080p)"}
+        - {series: 130003, episodes: "8", release: "- 08 (1080p)"}
+        - {series: 130003, episodes: "9", release: "- 09 (1080p)"}
+        - {series: 130003, episodes: "10", release: "- 10 (1080p)"}
+        - {series: 130003, episodes: "11", release: "- 11 (1080p)"}
+        - {series: 130003, episodes: "12", release: "- 12 (1080p)"}
+      unresolved: []
+      dispatch: {would-add: 7}
+      qbit_requests: 0
+      qbit_adds: []

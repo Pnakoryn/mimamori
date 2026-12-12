@@ -1,0 +1,76 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<p class="crumb"><a href="/series/{{.SeriesID}}">{{icon "left"}}{{.SeriesTitle}}</a></p>
+<h1>Search releases</h1>
+<p class="muted">Searches every source now and shows what your rules would pick.</p>
+{{if eq .Mode "dry_run"}}<p class="alert warn">{{icon "warn"}}Dry run is on: grabbing only shows what would happen, nothing is added.</p>
+{{else if eq .Mode "approve"}}<p class="alert warn">{{icon "warn"}}Approve mode: a release you grab here is added without waiting in the approval queue.</p>{{end}}
+
+<form method="post" action="/series/{{.SeriesID}}/search" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <label>Also search for <input name="query" value="{{.Result.Query}}" maxlength="200" autocomplete="off" placeholder="optional extra text"></label>
+  <button class="primary" type="submit">Search</button>
+</form>
+
+{{if .Searched}}
+<section class="panel" id="results">
+  <h2>Results <span class="count">{{len .Result.Results}}</span>
+    <span class="muted small">searched {{ago .Result.SearchedAt}} · {{len .Result.Queries}} {{if eq (len .Result.Queries) 1}}request{{else}}requests{{end}}</span></h2>
+  {{with .Failure}}{{template "srcfail" .}}{{end}}
+  {{if .Result.Results}}
+  <table class="stack-sm">
+    <thead><tr><th>Release</th><th>Episodes</th><th>Verdict</th><th>Why</th><th></th></tr></thead>
+    <tbody>
+    {{range .Result.Results}}
+    <tr>
+      <td data-label="Release" class="rel">{{if .ViewURL}}<a href="{{.ViewURL}}" rel="noreferrer noopener">{{.Title}}</a>{{else}}{{.Title}}{{end}}
+        <div class="muted small">{{if .Group}}{{.Group}} · {{end}}{{res .Resolution}} · {{.Seeders}} seeders · {{size .Size}}{{if .Trusted}} · trusted{{end}} · {{join .Sources ", "}}{{if .NotLockedGroup}} · <span class="badge warn">not the locked group</span>{{end}}</div></td>
+      <td data-label="Episodes">
+        {{if eq (print .Relation) "series"}}
+          {{if .Episodes}}{{ranges .Episodes}}{{if .Batch}} <span class="badge">batch</span>{{end}}
+            {{if .Have}}<div class="muted small">have {{ranges .Have}}</div>{{end}}
+            {{range .Held}}<div class="small"><span class="badge warn">{{.State}} {{.Episode}}</span>{{if .Reason}} <span class="muted">{{.Reason}}</span>{{end}}</div>{{end}}
+          {{else}}<span class="muted">unknown</span>{{end}}
+        {{else if eq (print .Relation) "other"}}
+          <span class="muted small">identified as <a href="/series/{{.OtherID}}">{{if .OtherTitle}}{{.OtherTitle}}{{else}}#{{.OtherID}}{{end}}</a></span>
+          {{if .NameEpisodes}}<div class="muted small">name says {{ranges .NameEpisodes}}</div>{{end}}
+        {{else}}
+          <span class="badge warn">not identified</span>
+          {{if .NameEpisodes}}<div class="muted small">name says {{ranges .NameEpisodes}}</div>{{end}}
+        {{end}}
+      </td>
+      <td data-label="Verdict">
+        {{if eq .Verdict "rejected"}}<span class="badge bad">rejected</span>
+        {{else if eq .Verdict "picked"}}<span class="badge ok">best</span>
+        {{else}}<span class="badge">accepted{{if .Of}} {{.Rank}}/{{.Of}}{{end}}</span>{{end}}
+        {{if .Tracked}}<div><span class="badge {{tone .Tracked}}">{{.Tracked}}</span></div>{{end}}
+      </td>
+      <td data-label="Why">{{if .Reasons}}{{if gt (len .Reasons) 1}}<details><summary>{{index .Reasons 0}}</summary><ul class="plain tight">{{range .Reasons}}<li>{{.}}</li>{{end}}</ul></details>{{else}}{{index .Reasons 0}}{{end}}{{else}}<span class="muted">no rule applies</span>{{end}}</td>
+      <td data-label="">
+        {{if .Grabbable}}
+        <form method="post" action="/series/{{$.Data.SeriesID}}/grab" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="infohash" value="{{.InfoHash}}">{{if .Held}}<input type="hidden" name="confirm" value="yes"><details class="danger"><summary>Grab anyway…</summary><span>This release is held back for {{range $i, $h := .Held}}{{if $i}}, {{end}}{{$h.State}} {{$h.Episode}}{{end}}. Grabbing it sends it to the download client regardless; remove it there to undo.</span> <button class="danger" type="submit">{{if eq $.Data.Mode "dry_run"}}Preview grab anyway{{else}}Grab anyway{{end}}</button></details>{{else}}<button class="primary" type="submit">{{if eq $.Data.Mode "dry_run"}}Preview grab{{else}}Grab{{end}}</button>{{end}}</form>
+        {{end}}
+        {{if ne (print .Relation) "series"}}
+        <details><summary class="small">Pin…</summary>
+        <form method="post" action="/series/{{$.Data.SeriesID}}/search/pin" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="infohash" value="{{.InfoHash}}"><button type="submit" title="Always identify this release as this series">Pin to this series</button></form>
+        </details>
+        {{end}}
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  <p class="muted small">A release that is not identified as this series cannot be grabbed: pin it first, and its episodes are read from its name.</p>
+  {{else if not .Failure}}<p class="muted">The sources returned nothing for these titles.</p>{{end}}
+  <details>
+    <summary class="muted small">Requests sent</summary>
+    <ul class="plain tight">{{range .Result.Queries}}<li><code>{{.Text}}</code>: {{.Results}} results{{if .Error}} <span class="badge bad">failed</span>{{end}}</li>{{end}}</ul>
+  </details>
+</section>
+{{else}}
+<p class="muted">No search yet (or the last one is older than an hour). Press Search.</p>
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

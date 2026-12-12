@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="1.0" title="Feed only tracker" />
+  <limits max="50" default="50" />
+  <searching>
+    <search available="no" supportedParams="q" />
+    <tv-search available="no" supportedParams="q,season,ep" />
+  </searching>
+  <categories>
+    <category id="100001" name="Anime" />
+  </categories>
+</caps>

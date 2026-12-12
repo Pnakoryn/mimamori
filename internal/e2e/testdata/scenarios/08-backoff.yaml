@@ -1,0 +1,73 @@
+name: a series nothing is found for is backed off, then searched again
+description: >
+  Chainsaw Man (finished, 12 episodes) has no release on nyaa yet. The first run searches for
+  it; the planner then waits 6 h before the next targeted search (the two feed requests are
+  made on every run). A release shows up that the feeds cannot show (the category feed is
+  full of newer uploads) but a targeted search finds: it is not found inside the wait,
+  found by a plan with ignore_backoff (which keeps no state), and found by the first
+  ordinary run after the wait.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 127230}
+feeds:
+  - {title: "[SubsPlease] Totally Different Show - 02 (1080p) [ABCD1234].mkv"}
+steps:
+  - name: first search finds nothing
+    expect:
+      picks: []
+      unresolved:
+        - {series: 127230, episodes: "1-12", reason: "no usable release found"}
+      queries: 4
+  - name: inside the wait only the feeds are requested
+    advance: 1h
+    expect:
+      picks: []
+      unresolved:
+        - {series: 127230, episodes: "1-12", reason: "backed off until 2026-10-19T18:00:00Z after 1 fruitless"}
+      queries: 2
+  - name: the release appears but the series is still backed off
+    advance: 1h
+    set_feeds:
+      - {title: "[Filler] Some Show - %02d (1080p).mkv", from: 1, to: 80}
+      - {title: "[RandomRips] Chainsaw Man - %02d (1080p).mkv", from: 1, to: 12}
+    expect:
+      picks: []
+      queries: 2
+  - name: plan --ignore-backoff searches anyway
+    kind: plan
+    ignore_backoff: true
+    expect:
+      queries: 3
+      picks:
+        - {series: 127230, episodes: "1", release: "Chainsaw Man - 01"}
+        - {series: 127230, episodes: "2", release: "Chainsaw Man - 02"}
+        - {series: 127230, episodes: "3", release: "Chainsaw Man - 03"}
+        - {series: 127230, episodes: "4", release: "Chainsaw Man - 04"}
+        - {series: 127230, episodes: "5", release: "Chainsaw Man - 05"}
+        - {series: 127230, episodes: "6", release: "Chainsaw Man - 06"}
+        - {series: 127230, episodes: "7", release: "Chainsaw Man - 07"}
+        - {series: 127230, episodes: "8", release: "Chainsaw Man - 08"}
+        - {series: 127230, episodes: "9", release: "Chainsaw Man - 09"}
+        - {series: 127230, episodes: "10", release: "Chainsaw Man - 10"}
+        - {series: 127230, episodes: "11", release: "Chainsaw Man - 11"}
+        - {series: 127230, episodes: "12", release: "Chainsaw Man - 12"}
+      unresolved: []
+  - name: the first run after the wait finds it
+    advance: 4h
+    expect:
+      queries: 2 # the releases the plan stored are known candidates already
+      picks:
+        - {series: 127230, episodes: "1", release: "Chainsaw Man - 01"}
+        - {series: 127230, episodes: "2", release: "Chainsaw Man - 02"}
+        - {series: 127230, episodes: "3", release: "Chainsaw Man - 03"}
+        - {series: 127230, episodes: "4", release: "Chainsaw Man - 04"}
+        - {series: 127230, episodes: "5", release: "Chainsaw Man - 05"}
+        - {series: 127230, episodes: "6", release: "Chainsaw Man - 06"}
+        - {series: 127230, episodes: "7", release: "Chainsaw Man - 07"}
+        - {series: 127230, episodes: "8", release: "Chainsaw Man - 08"}
+        - {series: 127230, episodes: "9", release: "Chainsaw Man - 09"}
+        - {series: 127230, episodes: "10", release: "Chainsaw Man - 10"}
+        - {series: 127230, episodes: "11", release: "Chainsaw Man - 11"}
+        - {series: 127230, episodes: "12", release: "Chainsaw Man - 12"}
+      dispatch: {added: 12}

@@ -1,0 +1,66 @@
+name: a rolling buffer of unwatched episodes, filled within the run caps
+description: >
+  Bocchi the Rock! has 1-2 on disk and list progress 2. The look-ahead limit keeps at most 3
+  unwatched episodes on disk or on the way, so only 3-5 are wanted (6-12 are held back). The
+  run caps allow 2 downloads per run and 3 per 24 hours: the first run adds 3 and 4 and holds
+  5 back, the next run adds 5 (the third of the day). When the user has watched 4 the buffer
+  has room for 6 and 7, but the day's cap is used up; a day later both are added.
+config:
+  groups: [SubsPlease]
+  gates:
+    look_ahead: {enabled: true, max: 3}
+    run_caps: {enabled: true, per_run: 2, per_day: 3}
+anilist:
+  - {id: 130003, progress: 2}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+steps:
+  - name: first run fills the buffer up to the run cap
+    expect:
+      episodes_wanted: 3
+      episodes_held: 7
+      held:
+        - {series: 130003, episodes: "6-12", gate: look_ahead, reason: "3 unwatched episodes"}
+        - {series: 130003, episodes: "5", gate: run_caps, reason: "at most 2 downloads per run: [SubsPlease] Bocchi the Rock! - 05"}
+      picks:
+        - {series: 130003, episodes: "3", release: "Rock! - 03"}
+        - {series: 130003, episodes: "4", release: "Rock! - 04"}
+      qbit_adds: ["Rock! - 03", "Rock! - 04"]
+  - name: the held pick follows in the next run
+    advance: 1h
+    expect:
+      episodes_wanted: 1
+      held:
+        - {series: 130003, episodes: "6-12", gate: look_ahead}
+      picks:
+        - {series: 130003, episodes: "5", release: "Rock! - 05"}
+      qbit_adds: ["Rock! - 05"]
+  - name: watched, but the day is used up
+    advance: 1h
+    set_anilist:
+      - {id: 130003, progress: 4}
+    set_qbit:
+      - {release: "Rock! - 03", state: downloading, progress: 0.5}
+      - {release: "Rock! - 04", state: downloading, progress: 0.5}
+      - {release: "Rock! - 05", state: downloading, progress: 0.5}
+    expect:
+      episodes_wanted: 2
+      held:
+        - {series: 130003, episodes: "8-12", gate: look_ahead}
+        - {series: 130003, episodes: "6", gate: run_caps, reason: "at most 3 downloads per 24 hours (3 added)"}
+        - {series: 130003, episodes: "7", gate: run_caps, reason: "per 24 hours"}
+      picks: []
+      qbit_adds: []
+  - name: a day later
+    advance: 24h
+    expect:
+      episodes_wanted: 2
+      held:
+        - {series: 130003, episodes: "8-12", gate: look_ahead}
+      picks:
+        - {series: 130003, episodes: "6", release: "Rock! - 06"}
+        - {series: 130003, episodes: "7", release: "Rock! - 07"}
+      qbit_adds: ["Rock! - 06", "Rock! - 07"]

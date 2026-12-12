@@ -1,0 +1,57 @@
+name: list status and format gates keep whole series out, with the reason
+description: >
+  Downloads are limited to the list statuses CURRENT, REPEATING and PLANNING (PLANNING only
+  while the show airs), and movies are turned off. Bocchi the Rock! is PAUSED (12 missing),
+  OSHI NO KO Season 3 is PLANNING but finished, and the recap movie is CURRENT: nothing is
+  picked and the plan says why for each. The user resumes Bocchi and turns movies on for the
+  recap movie alone: both are picked, OSHI NO KO stays out.
+config:
+  groups: [SubsPlease]
+  statuses: [CURRENT, PAUSED, PLANNING]
+  gates:
+    list_status: {enabled: true}
+    format: {enabled: true, movies: false}
+anilist:
+  - {id: 130003, status: PAUSED, progress: 11}
+  - {id: 182587, status: PLANNING}
+  - {id: 165253}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Bocchi the Rock! Re: (1080p) [ABCD1235].mkv"}
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 11}
+steps:
+  - name: everything held back
+    dry_run: true
+    expect:
+      episodes_wanted: 0
+      held:
+        - {series: 130003, episodes: "12", gate: list_status, reason: "list status PAUSED does not download"}
+        - {series: 182587, episodes: "1-11", gate: list_status, reason: "PLANNING downloads only while the show airs"}
+        - {series: 165253, episodes: "1", gate: format, reason: "movies are turned off"}
+      picks: []
+  - name: resumed, and movies on for the recap
+    set_anilist:
+      - {id: 130003, status: CURRENT, progress: 11}
+      - {id: 182587, status: PLANNING}
+      - {id: 165253}
+    set_series_gates:
+      165253: {format: {movies: true}}
+    expect:
+      held:
+        - {series: 182587, episodes: "1-11", gate: list_status}
+      picks:
+        - {series: 130003, episodes: "12", release: "Rock! - 12"}
+        - {series: 165253, episodes: "1", release: "Re: ("}
+      dispatch: {added: 2}
