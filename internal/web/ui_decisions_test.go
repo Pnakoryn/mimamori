@@ -81,6 +81,9 @@ func TestDecisionSearch(t *testing.T) {
 		t.Errorf("empty search: no plain-words answer:\n%s", empty)
 	}
 	e.page("GET", "/decisions?episode=x", nil, http.StatusBadRequest)
+	// Episode and page take 32 bits, so the page offset cannot overflow.
+	e.page("GET", "/decisions?page=9223372036854775807", nil, http.StatusBadRequest)
+	e.page("GET", "/decisions?episode=4294967296", nil, http.StatusBadRequest)
 
 	req := httptest.NewRequestWithContext(t.Context(), "GET", "/decisions?q=frieren", nil)
 	req.Header.Set("HX-Request", "true")

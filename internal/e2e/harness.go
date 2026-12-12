@@ -926,7 +926,9 @@ func checkAttention(ctx context.Context, t *testing.T, st *store.Store, res *orc
 	for id, reasons := range held {
 		att[id] = append(att[id], reasons...)
 	}
+	listed := make(map[int64]bool, len(want))
 	for id, sub := range want {
+		listed[int64(id)] = true
 		reasons, ok := att[int64(id)]
 		if !ok {
 			fail("series %d does not need attention, want it to (%q)", id, sub)
@@ -937,7 +939,7 @@ func checkAttention(ctx context.Context, t *testing.T, st *store.Store, res *orc
 		}
 	}
 	for id, reasons := range att {
-		if _, ok := want[int(id)]; !ok {
+		if !listed[id] {
 			fail("series %d needs attention (%q), which the scenario does not list", id, reasons)
 		}
 	}

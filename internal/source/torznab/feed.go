@@ -133,14 +133,14 @@ func parseFeed(name string, body []byte, key string) ([]source.Release, error) {
 			r.Category = cats[0]
 		}
 		r.Size = firstInt(attrs["size"], it.Size, it.Enclosure.Length)
-		r.Seeders = int(firstInt(attrs["seeders"]))
-		r.Leechers = int(firstInt(attrs["leechers"]))
+		r.Seeders = firstCount(attrs["seeders"])
+		r.Leechers = firstCount(attrs["leechers"])
 		if _, ok := attrs["leechers"]; !ok {
-			if peers := int(firstInt(attrs["peers"])); peers > r.Seeders {
+			if peers := firstCount(attrs["peers"]); peers > r.Seeders {
 				r.Leechers = peers - r.Seeders
 			}
 		}
-		r.Downloads = int(firstInt(attrs["grabs"], it.Grabs))
+		r.Downloads = firstCount(attrs["grabs"], it.Grabs)
 		r.PubDate = parseDate(it.PubDate)
 		if i, dup := byHash[hash]; dup { // the same torrent twice in one answer: keep the better seeded
 			if r.Seeders > out[i].Seeders {
@@ -203,6 +203,16 @@ func isHTTP(s string) bool {
 func firstInt(vals ...string) int64 {
 	for _, v := range vals {
 		if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n >= 0 {
+			return n
+		}
+	}
+	return 0
+}
+
+// firstCount is firstInt for counts (seeders, leechers, peers, grabs) as an int.
+func firstCount(vals ...string) int {
+	for _, v := range vals {
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n >= 0 {
 			return n
 		}
 	}

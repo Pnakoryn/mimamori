@@ -5,7 +5,10 @@ package main
 import (
 	"os"
 	"testing"
+
 	"time"
+
+	"github.com/Pnakoryn/mimamori/internal/nonet"
 )
 
 // TestMain keeps the commands under test from downloading the offline mapping database
@@ -14,6 +17,7 @@ import (
 // the database in the developer's home. The fake qBittorrent lists a stopped add at once, so
 // the client need not wait its production poll interval between checks.
 func TestMain(m *testing.M) {
+	nonet.Block()
 	offlineURL = ""
 	qbitStopPoll = time.Millisecond
 	dir, err := os.MkdirTemp("", "mimamori-cmd-test")

@@ -344,7 +344,7 @@ func (d *Dispatcher) add(ctx context.Context, runID int64, p addTarget, hash str
 			d.fail(ctx, runID, e, p, err)
 			return
 		}
-		req.Category, req.Tags = d.opts.Category, []string{client.Tag, client.SeriesTag(int(p.SeriesID))}
+		req.Category, req.Tags = d.opts.Category, []string{client.Tag, client.SeriesTag(p.SeriesID)}
 		if err := d.dl.Add(ctx, req); err != nil {
 			d.fail(ctx, runID, e, p, fmt.Errorf("add to client: %w", err))
 			return

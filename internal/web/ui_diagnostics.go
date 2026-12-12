@@ -14,7 +14,8 @@ import (
 
 // localPath reports whether p is a path on this server (and not a URL to somewhere else).
 func localPath(p string) bool {
-	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.ContainsAny(p, "\\\r\n") {
+	// "//host" and "/\host" are other hosts to a browser; a backslash or line break anywhere is refused.
+	if len(p) == 0 || p[0] != '/' || (len(p) > 1 && (p[1] == '/' || p[1] == '\\')) || strings.ContainsAny(p, "\\\r\n") {
 		return false
 	}
 	u, err := url.Parse(p)
