@@ -1,0 +1,112 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Quality</h1>
+{{template "settingsnav" "quality"}}
+{{template "restartnotice" $}}
+<p class="muted">What the downloader prefers when an episode has several releases. A change applies from the next run.</p>
+
+<section class="panel" id="preset">
+  <h2>Quality</h2>
+  <form method="post" action="/settings/quality/preset" class="stack">
+    {{template "csrf" $.CSRF}}
+    <fieldset>
+      <legend>What quality should be preferred?</legend>
+      <div class="choice-list">
+        {{range .Presets}}
+        <label class="choice">
+          <input type="radio" name="preset" value="{{.Value}}"{{if .Current}} checked{{end}}{{if .Disabled}} disabled{{end}}>
+          <span class="title">{{.Title}}</span>
+          <span class="detail muted">{{.Summary}}</span>
+        </label>
+        {{end}}
+      </div>
+    </fieldset>
+    {{if .Custom}}
+    <div class="alert warn">
+      <p>Your rules or ranking differ from every preset, so they are kept as they are. Choosing a preset replaces them.</p>
+      <label class="check"><input type="checkbox" name="confirm" value="1"> Replace my custom rules and ranking</label>
+    </div>
+    {{end}}
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  <details>
+  <summary class="muted small">Custom setup</summary>
+  <p class="muted small"><a href="/rules">Rules</a> and <a href="/groups">Group priority, language and format per series</a>.</p>
+  </details>
+</section>
+
+<section class="panel" id="language">
+  <h2>Language and audio</h2>
+  <form method="post" action="/settings/quality/language#language" class="stack language-form">
+    {{template "csrf" $.CSRF}}
+    {{with .Media}}{{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}{{end}}
+    <fieldset>
+      <legend>Which audio and subtitles should be preferred?</legend>
+      <div class="choice-list">
+        {{range .Languages}}
+        <label class="choice">
+          <input type="radio" name="language" value="{{.Value}}"{{if .Current}} checked{{end}}>
+          <span class="title">{{.Title}}</span>
+          <span class="detail muted">{{.Summary}}</span>
+        </label>
+        {{end}}
+        <label class="choice">
+          <input type="radio" name="language" value="custom"{{if eq (print .CurrentLanguage) "custom"}} checked{{end}}>
+          <span class="title">Custom</span>
+          <span class="detail muted">You chose the languages and formats yourself.</span>
+        </label>
+      </div>
+    </fieldset>
+    {{with .Media}}
+    <div class="fields custom-fields">
+      <p class="muted small">Names that do not mention audio count as the original audio with subtitles.
+      <strong>prefer</strong> ranks first, <strong>allow</strong> next, <strong>avoid</strong> last but still downloaded when nothing better exists, <strong>reject</strong> never downloads.</p>
+      {{$f := firstErr .Errs "codecs" "bit_depths" "sources"}}
+      {{range .Fields}}
+      <label>{{.Label}}
+        <select name="{{.Name}}">
+          {{$v := print .Value}}{{range .Options}}<option value="{{.}}"{{if eq (print .) $v}} selected{{end}}>{{.}}</option>{{end}}
+        </select></label>
+      {{end}}
+      <label>Codec preference <input name="codecs" value="{{.Codecs}}" placeholder="hevc, avc, av1"{{fieldattr .Errs "codecs"}}{{focus $f "codecs"}}>
+        <span class="hint">Best first. Empty is off.</span>{{fielderr .Errs "codecs"}}</label>
+      <label>Bit depth preference <input name="bit_depths" value="{{.BitDepths}}" placeholder="10, 8"{{fieldattr .Errs "bit_depths"}}{{focus $f "bit_depths"}}>
+        <span class="hint">Best first: 10 or 8. Empty is off.</span>{{fielderr .Errs "bit_depths"}}</label>
+      <label>Source preference <input name="sources" value="{{.Sources}}" placeholder="bd, web"{{fieldattr .Errs "sources"}}{{focus $f "sources"}}>
+        <span class="hint">Best first: bd (BD, BDRip), web (WEB, WEB-DL), dvd, tv, ld. Empty is off.</span>{{fielderr .Errs "sources"}}</label>
+    </div>
+    {{end}}
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+</section>
+
+<section class="panel" id="list">
+  <h2>Preferred release groups</h2>
+  <p class="muted">The ranked list of groups lives on <a href="/groups">Group priority</a>; a group higher on it wins before resolution and seeders.</p>
+</section>
+
+<section class="panel" id="upgrades">
+  <h2>Quality upgrades</h2>
+  <p class="muted small">Replace a file on disk by a strictly better release once it has downloaded. Off by default.</p>
+  {{with .Upgrades}}
+  {{$f := firstErr .Errs "cutoff_resolution" "cutoff_group_rank"}}
+  <form method="post" action="/settings/upgrades" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="enabled" value="1"{{if .Enabled}} checked{{end}}> Upgrade files to better releases</label>
+      <label class="check"><input type="checkbox" name="skip_watched" value="1"{{if .SkipWatched}} checked{{end}}> Leave watched episodes alone</label>
+      <label>Cutoff resolution <input name="cutoff_resolution" value="{{.CutoffResolution}}" placeholder="1080p"{{fieldattr .Errs "cutoff_resolution"}}{{focus $f "cutoff_resolution"}}>
+        <span class="hint">A file at this resolution or better has reached the cutoff; empty means your first preferred resolution.</span>{{fielderr .Errs "cutoff_resolution"}}</label>
+      <label>Cutoff group rank <input name="cutoff_group_rank" value="{{.CutoffGroup}}" inputmode="numeric"{{fieldattr .Errs "cutoff_group_rank"}}{{focus $f "cutoff_group_rank"}}>
+        <span class="hint">A file from a group ranked this or better has reached the cutoff; 0 leaves the group out.</span>{{fielderr .Errs "cutoff_group_rank"}}</label>
+    </div>
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{end}}
+</section>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

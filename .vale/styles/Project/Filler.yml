@@ -1,0 +1,10 @@
+extends: existence
+message: "Filler word '%s': cut it."
+level: warning
+ignorecase: true
+tokens:
+  - simply
+  - obviously
+  - basically
+  - needless to say
+  - it goes without saying

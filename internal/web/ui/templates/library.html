@@ -1,0 +1,83 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Library: the folders, the folder names and free space, organising finished downloads,
+     and the media server (its cards, the Jellyfin form, its "Add" entries and the frozen media servers). */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Library</h1>
+{{template "settingsnav" "library"}}
+{{template "restartnotice" $}}
+<nav class="chips" aria-label="On this page">
+  <a class="chip" href="#folders">Folders</a><a class="chip" href="#naming">Folder names and free space</a><a class="chip" href="#organise">Organise downloaded files</a><a class="chip" href="#media-server">Media server</a>
+</nav>
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+
+<section class="panel" id="folders">
+  <h2>Folders</h2>
+  <p class="muted">Paths as this service sees them; it must be able to read and write both. The library folder holds one sub-folder per series. The download folder is optional: incomplete downloads go there and are moved or copied to the library when they finish; it must be outside the library folder.</p>
+  {{template "folderform" .Folders}}
+</section>
+
+<section class="panel" id="naming">
+  <h2>Folder names and free space</h2>
+  {{with .Naming}}
+  {{$f := firstErr .Errs "folder_template" "min_free_space"}}
+  <form method="post" action="/settings/library" class="stack narrow-form">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>Folder name of a new series <input name="folder_template" value="{{.FolderTemplate}}" autocomplete="off" spellcheck="false"{{fieldattr .Errs "folder_template"}}{{focus $f "folder_template"}}>
+        <span class="hint">Placeholders: <code>{title_romaji}</code>, <code>{title_english}</code>, <code>{title_native}</code>, <code>{title}</code>, <code>{id}</code>, <code>{year}</code>. Applies to folders created from now on; existing folders keep their names.</span>{{fielderr .Errs "folder_template"}}</label>
+      <label>Free space to keep <input name="min_free_space" value="{{.MinFreeSpace}}" autocomplete="off" spellcheck="false"{{fieldattr .Errs "min_free_space"}}{{focus $f "min_free_space"}}>
+        <span class="hint">For example 20GiB. Below it new downloads pause and you are notified once. 0: no limit.</span>{{fielderr .Errs "min_free_space"}}</label>
+    </div>
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{end}}
+</section>
+
+<section class="panel" id="organise">
+  <h2>Organise downloaded files</h2>
+  <p class="muted small">Put finished downloads into the library under a template. Hardlink keeps seeding and needs the download folder and the library on one file system.</p>
+  {{with .Organise}}
+  {{$f := firstErr .Errs "mode" "template"}}
+  <form method="post" action="/settings/organise" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>Mode <select name="mode"{{fieldattr .Errs "mode"}}{{focus $f "mode"}}>{{$m := .Mode}}{{range organiseModes}}<option value="{{.}}"{{if eq . $m}} selected{{end}}>{{.}}</option>{{end}}</select>{{fielderr .Errs "mode"}}</label>
+      <label>Template <input name="template" value="{{.Template}}"{{fieldattr .Errs "template"}}{{focus $f "template"}}>
+        <span class="hint">For example <code>{title} - S{season:02}E{episode:02} [{group}][{res}].{ext}</code>.</span>{{fielderr .Errs "template"}}</label>
+      <label class="check"><input type="checkbox" name="move_remove_torrent" value="1"{{if .MoveRemoveTorrent}} checked{{end}}> In move mode, remove the torrent from the client (keeping its files)</label>
+      <label class="check"><input type="checkbox" name="layout" value="1"{{if .Layout}} checked{{end}}> Jellyfin layout: put new downloads into Jellyfin's folder layout and name files the way Jellyfin expects</label>
+    </div>
+    <button class="primary" type="submit">Save</button>
+  </form>
+  {{end}}
+</section>
+
+<section class="panel" id="media-server">
+  <h2>Media server</h2>
+  {{range .Cards "media-server"}}{{template "conncard" .}}{{end}}
+  {{if .JellyAdd}}
+  <div class="panel" id="{{.Jelly.Anchor}}">
+    <h3>Add Jellyfin</h3>
+    <p class="muted small">Refreshes the library after a download and, with a user, raises your AniList progress from what you played. Its API key goes here once it is added.</p>
+    {{template "jellyfinform" .Jelly}}
+  </div>
+  {{end}}
+</section>
+
+{{if .Add}}
+<details class="panel" id="add">
+  <summary><h2>Add an integration</h2></summary>
+  {{template "connaddbody" .Add}}
+</details>
+{{end}}
+
+{{range .Sections}}{{if and .Collapsed (or .Cards .Add)}}{{template "moreintegrations" .}}{{end}}{{end}}
+
+<p class="muted"><a href="/folders">Unmapped folders and the folder of each series</a></p>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

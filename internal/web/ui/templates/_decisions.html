@@ -1,0 +1,41 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The decision search, a decisionSearch: no page loads the decision log; this form looks it up on
+     demand. Without htmx it opens /decisions; with it, the results replace #decision-results. */}}
+{{define "decisionsearch"}}
+<form method="get" action="/decisions" role="search" class="inline-form" hx-get="/decisions" hx-target="#decision-results" hx-swap="innerHTML">
+  {{if .SeriesID}}<input type="hidden" name="series" value="{{.SeriesID}}">{{end}}
+  {{if .RunID}}<input type="hidden" name="run" value="{{.RunID}}">{{end}}
+  <label>Episode <input type="number" name="episode" min="1" inputmode="numeric" value="{{if .Episode}}{{.Episode}}{{end}}"></label>
+  <label>Release title <input type="search" name="q" value="{{.Q}}" placeholder="a part of the title"></label>
+  <button type="submit">Search decisions</button>
+</form>
+<div id="decision-results" aria-live="polite">{{if .Searched}}{{template "decisionrows" .}}{{end}}</div>
+{{end}}
+
+{{define "decisionresults"}}{{template "decisionrows" .Data}}{{end}}
+
+{{define "decisionrows"}}
+{{if .Rows}}
+<table class="stack-sm">
+  <thead><tr><th>Run</th><th>Decision</th><th>Series</th><th>Release</th><th>Why</th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr>
+    <td data-label="Run"><a href="/runs/{{.RunID}}">#{{.RunID}}</a></td>
+    <td data-label="Decision"><span class="badge {{tone .Verdict}}">{{.Verdict}}</span></td>
+    <td data-label="Series">{{if .SeriesID}}<a href="/series/{{deref .SeriesID}}">{{or .SeriesTitle (printf "series %d" (deref .SeriesID))}}</a>{{else}}<span class="muted">unidentified</span>
+      <a class="btn" href="/releases/pin?infohash={{.InfoHash | urlquery}}&amp;run={{.RunID}}">Pin…</a>{{end}}</td>
+    <td data-label="Release" class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.InfoHash}}</code>{{end}}</td>
+    <td data-label="Why">{{if .Reasons}}<ul class="plain tight">{{range .Reasons}}<li>{{.}}</li>{{end}}</ul>{{else}}<span class="muted">no reason recorded</span>{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+{{template "emptyhelp" (list "No decision found." "The log keeps the decisions of the last 2 days, and those of each series' latest run; older ones are deleted. A run that found no release to judge made no decision." "" "")}}
+{{end}}
+{{if or .More (gt .Page 1)}}<p class="actions">
+  {{if gt .Page 1}}{{$u := .PrevURL}}<a class="btn" href="{{$u}}" hx-get="{{$u}}" hx-target="#decision-results" hx-swap="innerHTML">Newer</a>{{end}}
+  {{if .More}}{{$u := .PageURL (inc .Page)}}<a class="btn" href="{{$u}}" hx-get="{{$u}}" hx-target="#decision-results" hx-swap="innerHTML">Older</a>{{end}}
+  <span class="muted small">page {{.Page}}, {{len .Rows}} decisions</span></p>{{end}}
+{{end}}

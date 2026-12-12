@@ -1,0 +1,226 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>System</h1>
+{{template "settingsnav" "system"}}
+{{template "restartnotice" $}}
+
+<section class="panel" id="server">
+  <h2>Server</h2>
+  {{with .Server}}
+  <p>Listening on <code>{{.Listen}}</code>.{{if .NewListen}} The config file says <code>{{.NewListen}}</code>; that applies after a restart.{{end}}</p>
+  {{if .CanRestart}}<details class="confirm" id="restart-server"><summary>Restart</summary>{{template "restartform" $.Restart}}</details>{{end}}
+  <script src="/static/copy.js{{$.Asset}}" defer></script>
+  <p class="muted small">Data folder: <code>{{.DataDir}}</code> (read-only here). To move it: stop the service, copy the folder to the new place, set <code>MIMAMORI_DATA_DIR</code> (or <code>data_dir</code> in the config file) to the new path, and start the service again.</p>
+  {{end}}
+</section>
+
+<section class="panel" id="address">
+  <h2>This service</h2>
+  <p class="muted">How your browser reaches it (<code>base_url</code>), e.g. <code>http://10.0.0.5:8085</code>; a LAN address is fine. Used for sign-in redirects and for the links in notifications.</p>
+  {{template "baseurl" $}}
+</section>
+
+<section class="panel" id="setup">
+  <h2>Setup</h2>
+  <p><a class="btn" href="/setup">Run the setup again</a>
+    <span class="muted">or jump to a step:</span>
+    <a href="/setup?step=1">admin and address</a>, <a href="/setup?step=2">list</a>, <a href="/setup?step=3">download client</a>,
+    <a href="/setup?step=4">library</a>, <a href="/setup?step=5">what to download</a>, <a href="/setup?step=6">start</a>.</p>
+</section>
+
+{{if .Audit}}
+<section class="panel" id="audit">
+  <details>
+    <summary>Recent changes</summary>
+    <ul class="plain">
+      {{range .Audit}}<li>{{ts .At}}: <code>{{.Name}}</code> {{if eq .Action "set"}}set{{else}}cleared{{end}} by {{.By}}</li>{{end}}
+    </ul>
+  </details>
+</section>
+{{end}}
+
+<section class="panel" id="backup">
+  <h2>Backup</h2>
+  <p class="muted small">Scheduled copies of the database. These settings apply after a restart. Off by default.</p>
+  {{with .Backup}}
+  {{$f := firstErr .Errs "interval" "keep" "dir"}}
+  <form method="post" action="/settings/backup" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="enabled" value="1"{{if .Enabled}} checked{{end}}> Back up on a schedule</label>
+      <label class="check"><input type="checkbox" name="include_secrets" value="1"{{if .IncludeSecrets}} checked{{end}}> With secrets (the key of the stored credentials and the secret files)</label>
+      <label>Interval <input name="interval" value="{{.Interval}}" placeholder="24h"{{fieldattr .Errs "interval"}}{{focus $f "interval"}}>{{fielderr .Errs "interval"}}</label>
+      <label>Keep <input name="keep" value="{{.Keep}}" inputmode="numeric"{{fieldattr .Errs "keep"}}{{focus $f "keep"}}>
+        <span class="hint">How many scheduled backups are kept; older ones are removed.</span>{{fielderr .Errs "keep"}}</label>
+      <label>Folder <input name="dir" value="{{.Dir}}" placeholder="data folder/backups"{{fieldattr .Errs "dir"}}{{focus $f "dir"}}>
+        <span class="hint">Empty means the backups folder in the data folder.</span>{{fielderr .Errs "dir"}}</label>
+    </div>
+    <button class="primary" type="submit">Save</button>
+  </form>
+  {{end}}
+  {{with .Backups}}
+  <div id="backup-now" class="stack">
+    <h3>Back up now</h3>
+    <p class="muted small">A copy of the database and the config file, taken while the service runs, into <code>{{.Dir}}</code>. Backups made here are never removed by the schedule.</p>
+    <form method="post" action="/settings/backup/now" class="stack">
+      {{template "csrf" $.CSRF}}
+      {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <label class="check"><input type="checkbox" name="include_secrets" value="1"{{if .IncludeSecrets}} checked{{end}}> With secrets
+        <span class="hint">Without them, credentials entered in the web UI must be entered again after a restore. With them, keep the backup as private as the config file.</span></label>
+      <button class="primary" type="submit">Back up now</button>
+    </form>
+    {{with .ListErr}}<p class="alert bad" role="alert">{{icon "x"}}The backup folder cannot be read: {{.}}</p>{{end}}
+    <table class="plain stack-sm">
+      <thead><tr><th>Name</th><th>Taken</th><th>Size</th><th>Path</th><th>Secrets</th></tr></thead>
+      <tbody>
+        {{range .List}}<tr>
+          <td data-label="Name">{{.Name}}</td>
+          <td data-label="Taken">{{if .Meta.Created.IsZero}}unknown{{else}}{{ts .Meta.Created}}{{end}}</td>
+          <td data-label="Size">{{size .Size}}</td>
+          <td data-label="Path"><code>{{.Path}}</code></td>
+          <td data-label="Secrets">{{if .Meta.IncludesSecrets}}included{{else}}none{{end}}</td>
+        </tr>{{else}}<tr><td colspan="5" class="muted">No backups in this folder yet.</td></tr>{{end}}
+      </tbody>
+    </table>
+    <p class="muted small">Restoring a backup replaces the database the service has open, so it is done on the server with the service stopped: see "Backup and restore" in <code>docs/DEPLOY.md</code>.</p>
+  </div>
+  {{end}}
+</section>
+
+{{with .Password}}{{if .Shown}}
+<section class="panel" id="password">
+  <h2>Change password</h2>
+  <p class="muted small">Every other signed-in browser is signed out; this one stays signed in.</p>
+  {{$f := firstErr .Errs "current_password" "password" "password_again"}}
+  <form method="post" action="/settings/password" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>Current password <input type="password" name="current_password" autocomplete="current-password" required{{fieldattr .Errs "current_password"}}{{focus $f "current_password"}}>{{fielderr .Errs "current_password"}}</label>
+      <label>New password <input type="password" name="password" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password"}}{{focus $f "password"}}>
+        <span class="hint">8 to 72 characters.</span>{{fielderr .Errs "password"}}</label>
+      <label>New password again <input type="password" name="password_again" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password_again"}}{{focus $f "password_again"}}>{{fielderr .Errs "password_again"}}</label>
+    </div>
+    <button class="primary" type="submit">Change password</button>
+  </form>
+  <p class="muted small">Forgotten it? Log out and choose "Forgot the password?" on the login page.</p>
+</section>
+{{end}}{{end}}
+
+<section class="panel" id="login">
+  <h2>Login</h2>
+  {{with .Login}}{{if .Shown}}
+  <p class="muted small">These settings apply after a restart.</p>
+  {{$f := firstErr .Errs "session_ttl" "cookie_secure" "login_max_failures" "login_window"}}
+  <form method="post" action="/settings/auth" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>Session length <input name="session_ttl" value="{{.SessionTTL}}" placeholder="7d" required{{fieldattr .Errs "session_ttl"}}{{focus $f "session_ttl"}}>
+        <span class="hint">How long a login lasts.</span>{{fielderr .Errs "session_ttl"}}</label>
+      <label>Secure cookie <select name="cookie_secure"{{fieldattr .Errs "cookie_secure"}}{{focus $f "cookie_secure"}}>
+          <option value="auto"{{if eq .CookieSecure "auto"}} selected{{end}}>Automatic: when the page is served over HTTPS</option>
+          <option value="always"{{if eq .CookieSecure "always"}} selected{{end}}>Always</option>
+          <option value="never"{{if eq .CookieSecure "never"}} selected{{end}}>Never</option>
+        </select>
+        <span class="hint">Never only if a proxy in front serves HTTPS and the browser reaches this service over plain HTTP.</span>{{fielderr .Errs "cookie_secure"}}</label>
+      <label>Failed logins before a pause <input name="login_max_failures" value="{{.MaxFailures}}" inputmode="numeric" required{{fieldattr .Errs "login_max_failures"}}{{focus $f "login_max_failures"}}>{{fielderr .Errs "login_max_failures"}}</label>
+      <label>Pause window <input name="login_window" value="{{.Window}}" placeholder="15m" required{{fieldattr .Errs "login_window"}}{{focus $f "login_window"}}>
+        <span class="hint">Failed logins from one address within this time lock it out for the rest of it.</span>{{fielderr .Errs "login_window"}}</label>
+    </div>
+    <button class="primary" type="submit">Save</button>
+  </form>
+  <p class="muted small">To switch the login off, delete the file <code>login-required</code> in the data folder, set <code>auth.mode = "none"</code> in the configuration file (only with a loopback address) and restart the service.</p>
+  {{end}}{{end}}
+  {{with .LoginOn}}{{if .Shown}}
+  <p class="alert bad">{{icon "x"}}Authentication is off: anyone who can reach this port controls the service.</p>
+  <h3>Require a login</h3>
+  <p class="muted small">Sets the admin password and requires it from then on. This browser stays signed in. Switching the login off again is done on the server, not here.</p>
+  {{$f := firstErr .Errs "password" "password_again"}}
+  <form method="post" action="/settings/login" class="stack">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <div class="fields">
+      <label>New password <input type="password" name="password" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password"}}{{focus $f "password"}}>
+        <span class="hint">8 to 72 characters.</span>{{fielderr .Errs "password"}}</label>
+      <label>New password again <input type="password" name="password_again" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password_again"}}{{focus $f "password_again"}}>{{fielderr .Errs "password_again"}}</label>
+    </div>
+    <button class="primary" type="submit">Set the password and require a login</button>
+  </form>
+  {{end}}{{end}}
+</section>
+
+<section class="panel" id="tokens">
+  <h2>API tokens and agent access</h2>
+  {{if .Created}}<div class="alert ok copyable" role="group" aria-labelledby="new-token-label" tabindex="-1" autofocus><strong id="new-token-label">New token, shown once.</strong> Copy it now; it is not shown again. <code id="new-token">{{.Created}}</code><button data-copy="new-token" data-copy-say="new-token-say" hidden title="Copy to clipboard">Copy</button> <span class="small" role="status" id="new-token-say"></span></div>{{end}}
+  <p class="muted small">Bearer tokens for scripts. A token's value is shown once, when it is created, and never again; keep it from then on or revoke the token.</p>
+  <table class="plain stack-sm">
+    <thead><tr><th>Name</th><th>Scope</th><th>Created</th><th>Last used</th><th>Latest action</th><th></th></tr></thead>
+    <tbody>
+      {{range .Tokens}}<tr>
+        <td data-label="Name">{{.Name}}</td>
+        <td data-label="Scope">{{.Scope}}</td>
+        <td data-label="Created">{{ts .CreatedAt.UTC}}</td>
+        <td data-label="Last used">{{if .LastUsedAt}}<span title="{{ts .LastUsedAt.UTC}}">{{ago .LastUsedAt.UTC}}</span>{{else}}never{{end}}</td>
+        <td data-label="Latest action">{{/* index of a missing name is a zero entry, which is true: test its action */}}{{$act := index $.Data.TokenActions .Name}}{{if $act.Action}}{{$act.Action}} <span class="muted small" title="{{ts $act.At}}">{{ago $act.At}}</span>{{else}}never{{end}}</td>
+        <td data-label="Revoke"><details class="danger"><summary>Revoke</summary><form method="post" action="/settings/tokens/revoke" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="name" value="{{.Name}}"><span>Stops everything that uses the token {{.Name}} at once. This cannot be undone; create a new token to give access again.</span><button class="danger" type="submit">Revoke token {{.Name}}</button></form></details></td>
+      </tr>{{else}}<tr><td colspan="6" class="muted">No tokens.</td></tr>{{end}}
+    </tbody>
+  </table>
+  <form method="post" action="/settings/tokens" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <label>Name <input name="name" value="{{.TokenName}}" required maxlength="64" pattern="[A-Za-z0-9._][A-Za-z0-9._\-]*" aria-describedby="{{if index .TokenErrs "name"}}err-name {{end}}token-name-hint"{{if index .TokenErrs "name"}} aria-invalid="true" autofocus{{end}}>
+      <span class="hint" id="token-name-hint">Letters, digits, . _ -</span>{{fielderr .TokenErrs "name"}}</label>
+    <label>Scope <select name="scope"{{fieldattr .TokenErrs "scope"}}{{if index .TokenErrs "scope"}} autofocus{{end}}><option value="read" selected>read</option><option value="act">act</option><option value="admin">admin</option></select>{{fielderr .TokenErrs "scope"}}</label>
+    <button class="primary" type="submit">Create token</button>
+  </form>
+  {{with .Agent}}
+  <form method="post" action="/settings/agent" class="inline-form" id="agent">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <label class="check"><input type="checkbox" name="mcp" value="1"{{if .MCP}} checked{{end}}{{fieldattr .Errs "mcp"}}> Serve the agent endpoint /mcp
+      <span class="hint">Agents sign in with an API token. Applies after a restart.</span>{{fielderr .Errs "mcp"}}</label>
+    <button type="submit">Save</button>
+  </form>
+  {{end}}
+</section>
+
+<details id="tuning"{{if .Errs}} open{{end}}>
+<summary>Tuning: intervals</summary>
+<p class="muted">Saved settings apply to the next run and the next scheduled job; no restart is needed.
+Values you have not changed have their built-in defaults.{{if .Overridden}} <strong>Some were changed.</strong>{{end}}</p>
+
+<form method="post" action="/settings" class="stack">
+  {{template "csrf" $.CSRF}}
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Form}}
+  {{$f := firstErr $.Data.Errs "anilist_sync" "feed_interval" "backfill" "track"}}
+  <section class="panel">
+    <h2>Intervals</h2>
+    <p class="muted small">Durations such as <code>90s</code>, <code>15m</code>, <code>6h</code>, <code>1d</code>; at least one second.</p>
+    <div class="fields">
+      <label>AniList sync <input name="anilist_sync" value="{{.AniListSync}}" required{{fieldattr $.Data.Errs "anilist_sync"}}{{focus $f "anilist_sync"}}>{{fielderr $.Data.Errs "anilist_sync"}}</label>
+      <label>Feed polling <input name="feed_interval" value="{{.FeedPoll}}" required{{fieldattr $.Data.Errs "feed_interval"}}{{focus $f "feed_interval"}}>{{fielderr $.Data.Errs "feed_interval"}}</label>
+      <label>Backfill searches <input name="backfill" value="{{.Backfill}}" required{{fieldattr $.Data.Errs "backfill"}}{{focus $f "backfill"}}>{{fielderr $.Data.Errs "backfill"}}</label>
+      <label>Download tracking <input name="track" value="{{.Track}}" required{{fieldattr $.Data.Errs "track"}}{{focus $f "track"}}>{{fielderr $.Data.Errs "track"}}</label>
+    </div>
+  </section>
+  {{end}}
+  <div class="actions"><button class="primary" type="submit">Save settings</button></div>
+</form>
+
+{{if .Overridden}}
+<details class="danger"><summary>Reset settings</summary>
+<form method="post" action="/settings/reset" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <span>Sets every changed interval back to its default. Your values are lost and this cannot be undone. The other settings, such as the mode, the grace period and the stall timeout, stay.</span>
+  <button class="danger" type="submit">Reset to the defaults</button>
+</form></details>
+{{end}}
+</details>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,53 @@
+name: SubsPlease's feed is polled first in airing mode and its copy of a torrent is preferred
+description: >
+  The optional SubsPlease source (a [[sources]] instance) is a feed of one group with info
+  hashes, a size and no seeders. In airing mode the planner polls it before nyaa, skips nyaa's
+  feed of the same group (one request saved), keeps SubsPlease's copy of a torrent nyaa lists
+  too (one candidate, the reason names the source) and does not mistake the missing seeders
+  for zero. When nyaa is down the episode still comes from SubsPlease; when SubsPlease is
+  down nyaa's feeds deliver it and the failure is reported.
+config:
+  groups: [SubsPlease]
+  subsplease: true
+anilist:
+  - {id: 182587, airing: RELEASING, next_episode: 4}
+library:
+  - "[Oshi no Ko] 3rd Season/[SubsPlease] [Oshi no Ko] 3rd Season - 01 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 3}
+subsplease:
+  - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - %02d (1080p) [ABCD1234].mkv", from: 1, to: 3}
+steps:
+  - name: both sources list the episodes, SubsPlease's copy is picked
+    expect:
+      episodes_wanted: 2
+      picks:
+        - {series: 182587, episodes: "2", release: "- 02 (", source: subsplease, reason: "source: subsplease (airing feed, preferred over nyaa)"}
+        - {series: 182587, episodes: "3", release: "- 03 (", source: subsplease}
+      subsplease_queries: 1
+      queries: 2
+      dispatch: {added: 2}
+  - name: nyaa is down, the new episode comes from SubsPlease
+    advance: 168h
+    nyaa_down: true
+    set_anilist:
+      - {id: 182587, airing: RELEASING, next_episode: 5}
+    add_subsplease:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 04 (1080p) [ABCD1234].mkv"}
+    expect:
+      picks:
+        - {series: 182587, episodes: "4", release: "- 04 (", source: subsplease, reason: "source: subsplease (airing feed)"}
+      subsplease_queries: 1
+      dispatch: {added: 1}
+  - name: SubsPlease is down, nyaa's feeds deliver the episode
+    advance: 168h
+    subsplease_down: true
+    set_anilist:
+      - {id: 182587, airing: RELEASING, next_episode: 6}
+    add_feeds:
+      - {title: "[SubsPlease] [Oshi no Ko] 3rd Season - 05 (1080p) [ABCD1234].mkv"}
+    expect:
+      picks:
+        - {series: 182587, episodes: "5", release: "- 05 (", source: nyaa}
+      errors: ["subsplease"]
+      dispatch: {added: 1}

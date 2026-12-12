@@ -1,0 +1,20 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The base_url form. Called with the page's root; the page's Data has a Base (baseURLView). */}}
+{{define "baseurl"}}{{with .Data.Base}}
+<form method="post" action="/settings/base-url#address" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <input type="hidden" name="return" value="{{.Return}}">
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  <label>Address <input name="base_url" value="{{if .Typed}}{{.Typed}}{{else}}{{.URL}}{{end}}" placeholder="http://10.0.0.5:8085" inputmode="url" spellcheck="false" autocomplete="off"{{fieldattr .Errs "base_url"}}>{{fielderr .Errs "base_url"}}</label>
+  <button class="primary" type="submit">Save</button>
+</form>
+{{if .Suggest}}
+<form method="post" action="/settings/base-url" class="inline-form" id="suggest">
+  {{template "csrf" $.CSRF}}
+  <input type="hidden" name="return" value="{{.Return}}">
+  <input type="hidden" name="base_url" value="{{.Suggest}}">
+  <span>You reached this page at <code>{{.Suggest}}</code>.</span>
+  <button type="submit">Use this address</button>
+</form>
+{{end}}
+{{end}}{{end}}

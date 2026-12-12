@@ -1,0 +1,80 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<p class="crumb"><a href="/rules">{{icon "left"}}Rules</a></p>
+<h1>{{if .ID}}Edit rule{{else}}New rule{{end}}</h1>
+{{template "settingsnav" "rules"}}
+{{template "restartnotice" $}}
+
+<script src="/static/rule_edit.js{{$.Asset}}" defer></script>
+<form method="post" action="{{if .ID}}/rules/{{.ID}}{{else}}/rules{{end}}" class="stack">
+  {{template "csrf" $.CSRF}}
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  <div class="fields">
+    <label>Name <input name="name" value="{{.Name}}" required maxlength="200"{{fieldattr .Errs "name"}}>{{fielderr .Errs "name"}}</label>
+    <label>Action
+      <select name="action"{{fieldattr .Errs "action"}}>
+        {{$a := .Action}}
+        {{range .Actions}}<option{{if eq . $a}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <span class="hint"><code>discard</code> rejects matches, <code>select</code> rejects what does not match, <code>prefer</code> ranks matches first.</span>
+      {{fielderr .Errs "action"}}
+    </label>
+    <label>Conditions must match
+      <select name="match"{{fieldattr .Errs "match"}}>
+        {{$m := .Match}}
+        {{range .Matches}}<option value="{{.}}"{{if eq . $m}} selected{{end}}>{{if eq . "all"}}all of them{{else}}any of them{{end}}</option>{{end}}
+      </select>
+      {{fielderr .Errs "match"}}
+    </label>
+    <label>Applies to series
+      <select name="scope" multiple size="6"{{fieldattr .Errs "scope"}}>
+        {{range .Choices}}<option value="{{.ID}}"{{if index $.Data.Selected .ID}} selected{{end}}>{{.Title}}</option>{{end}}
+      </select>
+      <span class="hint">Choose one or more, or none for every series.</span>
+      {{fielderr .Errs "scope"}}
+    </label>
+  </div>
+  <label class="check"><input type="checkbox" name="enabled" value="1"{{if .Enabled}} checked{{end}}> Enabled</label>
+
+  <fieldset{{fieldattr .Errs "conditions"}}>
+    <legend>Conditions</legend>
+    <p class="muted small">Empty rows are ignored.
+    Text comparisons ignore case (except “matches the pattern”, a regular expression). Sizes accept units such as <code>700MiB</code>.</p>
+    {{fielderr .Errs "conditions"}}
+    <table class="stack-sm conds">
+      <thead><tr><th>Field</th><th>Test</th><th>Value</th></tr></thead>
+      <tbody>
+      {{range .Conds}}{{template "condrow" .}}{{end}}
+      </tbody>
+    </table>
+    <template id="cond-row">{{template "condrow" .Blank}}</template>
+    <p><button type="button" id="add-cond" hidden>Add a condition</button></p>
+    <details>
+      <summary>Which tests fit which field</summary>
+      {{range .Groups}}
+      <h3 class="small">{{.Label}}</h3>
+      <ul class="plain">
+        {{range .Fields}}<li>{{.Label}}: {{.OpWords}}</li>{{end}}
+      </ul>
+      {{end}}
+    </details>
+  </fieldset>
+
+  <div class="actions"><button class="primary" type="submit">Save rule</button> <a href="/rules">Cancel</a></div>
+</form>
+
+{{if .ID}}
+<details class="danger">
+  <summary>Delete this rule</summary>
+  <form method="post" action="/rules/{{.ID}}/delete" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <span>This cannot be undone. To keep it around, disable it instead.</span>
+    <button class="danger" type="submit">Delete rule</button>
+  </form>
+</details>
+{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

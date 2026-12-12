@@ -1,0 +1,21 @@
+name: the offline database's names identify a library folder
+description: >
+  Frieren is on the AniList list. The library keeps it under a name AniList does not list,
+  "Frieren Reise ohne Ende". With the offline database (anime-offline-database) enabled as a
+  metadata provider, that name is one of Frieren's synonyms with the provenance "offline",
+  so the folder is identified and its episodes count as present.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 154587}
+offline:
+  - {anilist: 154587, mal: 52991, title: "Sousou no Frieren", synonyms: ["Frieren Reise ohne Ende", "Frieren at the Funeral"]}
+library:
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 01.mkv"
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 02.mkv"
+  - "Frieren Reise ohne Ende/[SubsPlease] Frieren Reise ohne Ende - 03.mkv"
+steps:
+  - dry_run: true
+    expect:
+      steps: {sync: ok, scan: ok}
+      inventory: {154587: "1-3"}

@@ -1,0 +1,17 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<section class="narrow">
+  <h1>Log in</h1>
+  <form method="post" action="/login" class="stack">
+    {{with .Next}}<input type="hidden" name="next" value="{{.}}">{{end}}
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" autofocus required{{fieldattr .Errs "password"}}>{{fielderr .Errs "password"}}
+    </label>
+    <button type="submit" class="primary">Log in</button>
+  </form>
+  {{if eq .Mode "password"}}<p class="muted small"><a href="/login/reset">Forgot the password?</a></p>{{end}}
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

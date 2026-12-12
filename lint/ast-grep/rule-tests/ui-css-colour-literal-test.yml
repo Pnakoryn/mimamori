@@ -1,0 +1,16 @@
+id: ui-css-colour-literal
+valid:
+  - ":root { --graphite-950: #0f0e0d; --red: red; --x: rgb(1 2 3); }"
+  - "@media (prefers-color-scheme: light) { :root { --bg: #fff; } }"
+  - ".a { color: var(--text); background: transparent; border-color: currentColor; fill: inherit; }"
+  - ".a { border: var(--bw) solid color-mix(in srgb, currentColor 45%, transparent); }"
+  - "input[type=checkbox] { display: block; }"
+invalid:
+  - ".a { color: #abc; }"
+  - ".a { --tone: #fff; }"
+  - ".a :root { --tone: #fff; }"
+  - ".a { background: rgb(1 2 3); }"
+  - ".a { color: hsl(10 20% 30%); }"
+  - ".a { border: var(--bw) solid red; }"
+  - ".a { color: White; }"
+  - "@media (max-width: 40rem) { .a { outline-color: oklch(0.7 0.1 30); } }"

@@ -1,0 +1,29 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<section class="narrow">
+  <h1>Reset the password</h1>
+  <p>A reset needs a setup code from the server, to prove that you run this service. Make a setup code; it is written to the service's log and to the file <code>setup-code</code> in its data folder, never shown here. It works for 30 minutes.</p>
+  <form method="post" action="/login/reset/code">
+    <button type="submit">Make a setup code</button>
+  </form>
+  {{$f := firstErr .Errs "setup_code" "password" "password_again"}}
+  <form method="post" action="/login/reset" class="stack">
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <label>Setup code
+      <input name="setup_code" value="{{.SetupCode}}" autocomplete="off" spellcheck="false" required{{fieldattr .Errs "setup_code"}}{{focus $f "setup_code"}}>{{fielderr .Errs "setup_code"}}
+    </label>
+    <label>New password
+      <input type="password" name="password" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password"}}{{focus $f "password"}}>
+      <span class="hint">8 to 72 characters.</span>{{fielderr .Errs "password"}}
+    </label>
+    <label>New password again
+      <input type="password" name="password_again" autocomplete="new-password" required minlength="8"{{fieldattr .Errs "password_again"}}{{focus $f "password_again"}}>{{fielderr .Errs "password_again"}}
+    </label>
+    <button type="submit" class="primary">Reset the password</button>
+  </form>
+  <p class="muted small"><a href="/login">Back to the login</a></p>
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,28 @@
+name: a finished series with nothing on disk is fetched as one batch
+description: >
+  Vinland Saga Season 2 (24 episodes, finished) is on the list, the library is empty. nyaa has
+  singles of every episode and a batch from the preferred group and another from an
+  unlisted group. One batch covers everything, so it wins over 24 singles, and the
+  better-ranked group's batch wins over the other.
+config:
+  groups: [SubsPlease, Judas]
+anilist:
+  - {id: 136430}
+feeds:
+  - {title: "[SubsPlease] Vinland Saga S2 - %02d (1080p) [DEADBEEF].mkv", from: 1, to: 24}
+  - {title: "[RandomRips] Vinland Saga S2 (01-24) (1080p) [Batch]", size_mb: 9000}
+  - {title: "[SubsPlease] Vinland Saga S2 (01-24) (1080p) [Batch]", size_mb: 9000}
+steps:
+  - expect:
+      episodes_wanted: 24
+      picks:
+        - {series: 136430, episodes: "1-24", batch: true, release: "[SubsPlease] Vinland Saga S2 (01-24)"}
+      unresolved: []
+      dispatch: {added: 1}
+      qbit_adds: ["[SubsPlease] Vinland Saga S2 (01-24)"]
+      downloads:
+        - {release: "[SubsPlease] Vinland Saga S2 (01-24)", state: queued, series: 136430}
+  - name: second run does not add it again
+    expect:
+      picks: []
+      qbit_adds: []

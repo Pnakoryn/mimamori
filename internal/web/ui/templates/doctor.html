@@ -1,0 +1,8 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
+<h1>Doctor</h1>
+{{template "checks" .Data}}
+<p><a href="/doctor?run=1">Run the checks again</a></p>
+{{end}}
+{{template "base" .}}

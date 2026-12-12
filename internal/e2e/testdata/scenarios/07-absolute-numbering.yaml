@@ -1,0 +1,50 @@
+name: absolute episode numbers are mapped to the right season
+description: >
+  Frieren season 1 has 28 episodes, season 2 is on the list too. The library holds season
+  1 completely. A group that numbers on ("Sousou no Frieren - 29") releases season 2
+  episode 1; anime-relations moves it. Season 2 episode 1 is therefore picked, and no
+  second copy of season 1 episodes.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 154587}
+  - {id: 182255}
+library:
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 01.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 02.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 03.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 04.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 05.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 06.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 07.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 08.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 09.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 10.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 11.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 12.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 13.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 14.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 15.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 16.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 17.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 18.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 19.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 20.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 21.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 22.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 23.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 24.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 25.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 26.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 27.mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 28.mkv"
+feeds:
+  - {title: "[SubsPlease] Sousou no Frieren - 29 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Sousou no Frieren - 30 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] Sousou no Frieren - 12 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 182255, episodes: "1", release: "- 29 ("}
+        - {series: 182255, episodes: "2", release: "- 30 ("}

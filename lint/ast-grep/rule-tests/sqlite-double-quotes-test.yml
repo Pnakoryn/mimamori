@@ -1,0 +1,15 @@
+id: sqlite-double-quotes
+valid:
+  - |
+    func f() { r.w.ExecContext(ctx, `UPDATE t SET a = 'x'`) }
+  - |
+    func f() { db.QueryRow(`SELECT 1 WHERE a = 'x'`) }
+  - |
+    func f() { _ = u.Query() }
+invalid:
+  - |
+    func f() { r.w.ExecContext(ctx, `UPDATE t SET a = "x"`) }
+  - |
+    func f() { db.QueryRow(`SELECT 1 WHERE a = "x"`) }
+  - |
+    func f() { rows, _ := tx.Query(`SELECT "a" FROM t`) }

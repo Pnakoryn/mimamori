@@ -1,0 +1,76 @@
+name: approve mode queues the picks and touches qBittorrent only after an approval
+description: >
+  Bocchi the Rock! lacks episodes 10-12 and the user runs in approve mode. The planner's picks
+  are queued with their reasons and qBittorrent is not contacted at all, however often it runs.
+  The user approves episode 11 (the release is added), rejects episode 12 (its episode is
+  skipped in the ledger and not proposed again) and leaves episode 10, which expires after its
+  time and is proposed again by a later run.
+config:
+  groups: [SubsPlease]
+  mode: approve
+  approval_expire: 72h
+  stall_timeout: 1000h
+anilist:
+  - {id: 130003, progress: 9}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [CCCC1234].mkv"}
+  - {title: "[SubsPlease] Bocchi the Rock! - 11 (1080p) [BBBB1234].mkv"}
+  - {title: "[SubsPlease] Bocchi the Rock! - 10 (1080p) [AAAA1234].mkv"}
+steps:
+  - name: queued
+    expect:
+      picks:
+        - {series: 130003, episodes: "10", release: "Bocchi the Rock! - 10"}
+        - {series: 130003, episodes: "11", release: "Bocchi the Rock! - 11"}
+        - {series: 130003, episodes: "12", release: "Bocchi the Rock! - 12"}
+      queued: 3
+      dispatch: {queued: 3}
+      approvals: {pending: 3}
+      qbit_adds: []
+      qbit_requests: 0
+      downloads: []
+  - name: proposed again
+    advance: 15m
+    kind: feeds
+    expect:
+      queued: 0
+      dispatch: {skipped: 3}
+      approvals: {pending: 3}
+      qbit_requests: 0
+  - name: a track run does not contact qBittorrent either
+    advance: 1m
+    kind: track
+    expect:
+      qbit_requests: 0
+      approvals: {pending: 3}
+  - name: decided
+    advance: 15m
+    approve: ["Bocchi the Rock! - 11"]
+    reject: ["Bocchi the Rock! - 12"]
+    expect:
+      picks:
+        - {series: 130003, episodes: "10", release: "Bocchi the Rock! - 10"}
+      qbit_adds: ["Bocchi the Rock! - 11"]
+      approvals: {pending: 1, approved: 1, rejected: 1}
+      downloads:
+        - {release: "Bocchi the Rock! - 11", state: downloading, series: 130003}
+      ledger: {130003: {on_disk: "1-9", downloading: "11", skipped: "12"}}
+      history:
+        - {series: 130003, episode: 12, from: none, to: skipped, actor: approval, reason: "rejected in the approval queue"}
+  - name: expired and proposed again
+    advance: 80h
+    expect:
+      picks:
+        - {series: 130003, episodes: "10", release: "Bocchi the Rock! - 10"}
+      queued: 1
+      approvals: {pending: 1, approved: 1, rejected: 1, expired: 1}

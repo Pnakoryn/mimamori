@@ -1,0 +1,77 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<h1>Unmapped folders</h1>
+{{range .Data.Unreadable}}<div class="alert warn" role="status">{{icon "warn"}}<strong>Cannot read:</strong> {{.}}</div>
+{{end}}{{if .Data.Rows}}
+<p>These folders match no series. Use each one for a series, or ignore it.</p>
+<table class="stack-sm">
+  <thead><tr><th>Folder</th><th>Best guess</th><th></th></tr></thead>
+  <tbody>
+  {{range .Data.Rows}}
+  <tr>
+    <td data-label="Folder"><code>{{.Path}}</code></td>
+    <td data-label="Best guess">{{if .Suggestion}}<a href="/series/{{.Suggestion}}">{{.SuggestionTitle}}</a> ({{pct .Confidence}}){{else}}<span class="muted">none</span>{{end}}</td>
+    <td><a class="btn" href="/folders?path={{.Path | urlquery}}">Use folder…</a>
+      <form method="post" action="/folders/ignore" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="folder" value="{{.Path}}"><button class="link" type="submit" aria-label="Not anime: ignore this folder, {{.Path}}">Not anime: ignore this folder</button></form></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else if .Data.Scanned}}<p class="muted">Every folder in the library belongs to a series{{if .Data.Ignored}} or is ignored{{end}}.</p>
+{{else}}{{template "emptyhelp" (list "Library not scanned yet" "No scan has run, so no folders are known." "" "")}}{{end}}
+{{if .Data.Files}}
+<section class="panel" id="unrecognised">
+  <h2>Unrecognised files <span class="count">{{len .Data.Files}}</span></h2>
+  <p class="muted small">The scan found these files but could not tell which series and episode they are.</p>
+  <form method="post" action="/folders/files">
+    {{template "csrf" .CSRF}}
+    <div class="actions">
+      <label class="check" hidden><input type="checkbox" data-select-all="path"> Select all</label>
+      <button type="submit" name="action" value="guess-selected">Use the guess for selected</button>
+      <button type="submit" name="action" value="extra-selected">Keep as extra for selected</button>
+    </div>
+    <table class="stack-sm">
+      <thead><tr><th>Pick</th><th>File</th><th>Why</th><th>Best guess</th><th>Episode</th><th>Action</th></tr></thead>
+      <tbody>
+      {{range $i, $f := .Data.Files}}
+      <tr>
+        <td data-label="Pick"><input type="checkbox" name="path" value="{{$f.Path}}" aria-label="Select {{base $f.Path}}"><input type="hidden" name="file:{{$i}}" value="{{$f.Path}}"></td>
+        <td data-label="File"><code>{{$f.Path}}</code></td>
+        <td data-label="Why">{{$f.Reason}}</td>
+        <td data-label="Best guess">{{if $f.InLibrary}}{{$f.SuggestionTitle}} <a class="small" href="/series/{{$f.Suggestion}}/fix">Fix</a>{{else}}<span class="muted">none</span>{{end}}</td>
+        <td data-label="Episode"><input type="text" name="ep:{{$i}}" value="{{$f.Episode}}" size="6" inputmode="decimal" aria-label="Episode of {{base $f.Path}}"></td>
+        <td data-label="Action">{{if $f.InLibrary}}<button type="submit" name="action" value="guess:{{$i}}">Use the guess</button> {{end}}<button type="submit" name="action" value="extra:{{$i}}">Keep as extra</button> <button type="submit" name="action" value="ignore:{{$i}}">Not anime</button></td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </form>
+  <script src="/static/select-all.js{{$.Asset}}" defer></script>
+</section>
+{{end}}
+{{if .Data.Ignored}}
+<section class="panel" id="ignored">
+  <h2>Ignored folders <span class="count">{{len .Data.Ignored}}</span></h2>
+  <p class="muted small">Folders marked as not anime. They and their sub-folders are not reported as unmapped.</p>
+  <ul class="plain">
+    {{range .Data.Ignored}}<li><code>{{.}}</code>
+      <form method="post" action="/folders/unignore" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="folder" value="{{.}}"><button class="link" type="submit" aria-label="Undo: report the folder {{.}} again">Undo</button></form></li>{{end}}
+  </ul>
+</section>
+{{end}}
+<section class="panel" id="scan-panel">
+  <h2>Scan the library</h2>
+  {{template "scanform" .}}
+</section>
+{{end}}
+
+{{/* POST /folders/scan: a scan-only run; disabled while a run is in progress. Argument: the page. */}}
+{{define "scanform"}}
+<form method="post" action="/folders/scan" id="scan">
+  {{template "csrf" .CSRF}}
+  <label class="check"><input type="checkbox" name="full" value="1" aria-describedby="scan-full-hint"> Identify every file again</label>
+  <p class="hint" id="scan-full-hint">Slower: reads every file name again, not only new and changed ones.</p>
+  <div class="actions"><button type="submit"{{if .Data.Running}} disabled{{end}}>Scan the library</button>{{if .Data.Running}} <span class="muted">A run is in progress.</span>{{end}}</div>
+</form>
+{{end}}
+{{template "base" .}}

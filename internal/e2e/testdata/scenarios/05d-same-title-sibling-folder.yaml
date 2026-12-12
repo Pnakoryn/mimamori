@@ -1,0 +1,48 @@
+name: a tied folder name is settled by the other folders
+description: >
+  Both Kaguya-sama seasons are in the library, the files renamed to bare numbers. "Kaguya-sama
+  Love is War" ties between season 1 and season 2 and its files cannot tell them apart, but
+  season 2 has a folder of its own ("... Season 2" is one of its titles), so the first
+  folder is season 1. Nothing is wanted.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 101921, progress: 12}
+  - {id: 112641, progress: 12}
+library:
+  - "Kaguya-sama Love is War/01.mkv"
+  - "Kaguya-sama Love is War/02.mkv"
+  - "Kaguya-sama Love is War/03.mkv"
+  - "Kaguya-sama Love is War/04.mkv"
+  - "Kaguya-sama Love is War/05.mkv"
+  - "Kaguya-sama Love is War/06.mkv"
+  - "Kaguya-sama Love is War/07.mkv"
+  - "Kaguya-sama Love is War/08.mkv"
+  - "Kaguya-sama Love is War/09.mkv"
+  - "Kaguya-sama Love is War/10.mkv"
+  - "Kaguya-sama Love is War/11.mkv"
+  - "Kaguya-sama Love is War/12.mkv"
+  - "Kaguya-sama Love is War Season 2/01.mkv"
+  - "Kaguya-sama Love is War Season 2/02.mkv"
+  - "Kaguya-sama Love is War Season 2/03.mkv"
+  - "Kaguya-sama Love is War Season 2/04.mkv"
+  - "Kaguya-sama Love is War Season 2/05.mkv"
+  - "Kaguya-sama Love is War Season 2/06.mkv"
+  - "Kaguya-sama Love is War Season 2/07.mkv"
+  - "Kaguya-sama Love is War Season 2/08.mkv"
+  - "Kaguya-sama Love is War Season 2/09.mkv"
+  - "Kaguya-sama Love is War Season 2/10.mkv"
+  - "Kaguya-sama Love is War Season 2/11.mkv"
+  - "Kaguya-sama Love is War Season 2/12.mkv"
+feeds:
+  - {title: "[SubsPlease] Kaguya-sama wa Kokurasetai S2 - 04 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      inventory:
+        101921: "1-12"
+        112641: "1-12"
+      unknown: []
+      attention: {}
+      episodes_wanted: 0
+      picks: []

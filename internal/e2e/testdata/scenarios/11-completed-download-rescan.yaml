@@ -1,0 +1,59 @@
+name: a finished download is rescanned into the library
+description: >
+  Bocchi the Rock! lacks episode 12. It is added to the series folder, downloads, and when
+  qBittorrent reports it complete the track step rescans that series: the file the
+  client wrote is in the inventory and the episode is not wanted again.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 11}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+steps:
+  - name: added
+    expect:
+      inventory: {130003: "1-11"}
+      dispatch: {added: 1}
+      qbit_adds: ["Bocchi the Rock! - 12"]
+  - name: downloading
+    advance: 10m
+    set_qbit:
+      - {release: "Bocchi the Rock! - 12", state: downloading, progress: 0.5, seeds: 4}
+    expect:
+      track: {}
+      inventory: {130003: "1-11"}
+      picks: []
+      downloads:
+        - {release: "Bocchi the Rock! - 12", state: downloading}
+  - name: complete
+    advance: 10m
+    set_qbit:
+      - {release: "Bocchi the Rock! - 12", state: uploading, progress: 1, seeds: 4}
+    add_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"
+    no_scan: true
+    expect:
+      track: {completed: 1}
+      inventory: {130003: "1-12"}
+      picks: []
+      downloads:
+        - {release: "Bocchi the Rock! - 12", state: completed}
+  - name: nothing left to do
+    advance: 1h
+    expect:
+      episodes_wanted: 0
+      picks: []
+      dispatch: {}
+      qbit_adds: []

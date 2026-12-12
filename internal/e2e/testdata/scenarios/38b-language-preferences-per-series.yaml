@@ -1,0 +1,28 @@
+name: a series can prefer the dub, the global preference still prefers subs
+description: >
+  Saga of Tanya the Evil Season 2 and Bocchi the Rock! each have an English dub and a subbed
+  release of episode 1. The global preferences are the defaults (prefer sub); Tanya's own
+  override prefers dubs, so its dub wins while Bocchi still gets the subs.
+config:
+  groups: [SubsPlease]
+  resolution: ["1080p"]
+  media:
+    series:
+      135865: {dub: prefer, sub: allow}
+anilist:
+  - {id: 135865, progress: 0}
+  - {id: 130003, progress: 0, episodes: 1}
+feeds:
+  - {title: "[Yameii] Saga of Tanya the Evil - S02E01 [English Dub] [CR WEB-DL 1080p H264 AAC] [A1B2C3D4]", seeders: 90}
+  - {title: "[SubsPlease] Saga of Tanya the Evil S2 - 01 (1080p) [ABCD1234].mkv", seeders: 90}
+  - {title: "[Yameii] Bocchi the Rock! - 01 [English Dub] [CR WEB-DL 1080p H264 AAC] [C1B2C3D4]", seeders: 90}
+  - {title: "[SubsPlease] Bocchi the Rock! - 01 (1080p) [EBCD1234].mkv", seeders: 90}
+steps:
+  - dry_run: true
+    expect:
+      picks:
+        - {series: 135865, episodes: "1", release: "[Yameii] Saga of Tanya the Evil - S02E01 [English Dub]"}
+        - {series: 130003, episodes: "1", release: "[SubsPlease] Bocchi the Rock! - 01"}
+      decisions:
+        - {release: "[SubsPlease] Saga of Tanya the Evil S2 - 01", verdict: skipped, reason: "ranked lower: original audio with subtitles"}
+        - {release: "[Yameii] Bocchi the Rock! - 01", verdict: skipped, reason: "ranked lower: English dub"}

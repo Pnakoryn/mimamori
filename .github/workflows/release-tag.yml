@@ -1,0 +1,51 @@
+# Tag vX.Y.Z when a release PR (branch release/vX.Y.Z) is merged into main, then start release.yml
+# for that tag. See docs/DEPLOY.md#releases.
+#
+# Why a dispatch: GitHub starts no workflow for a push made with GITHUB_TOKEN (workflow_dispatch is
+# the exception), so the tag alone would not run release.yml. The tag is made with GITHUB_TOKEN on
+# purpose (it never triggers anything), and release.yml is then dispatched once.
+#
+# Safety (threat model T11/G7): runs on push to main only, never on pull_request, and checks
+# out nothing: no code from the PR branch (or from any branch) is executed. It only asks the
+# API which PR produced the pushed commit, creates the tag and dispatches release.yml.
+#
+# Starts only for a push to main that changes CHANGELOG.md: every release PR adds its section
+# there, so other merges take no runner slot. A non-release push that edits CHANGELOG.md still
+# starts it and is told apart below.
+name: release-tag
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+permissions:
+  contents: read
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag
+      actions: write # dispatch release.yml
+    steps:
+      - name: Tag the release when the pushed commit is a merged release PR, start release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GH_REPO/commits/$SHA/pulls" || echo '[]')
+          # A merged PR from a branch of this repository (a fork's head repo differs, so it never matches).
+          ref=$(jq -r --arg repo "$GH_REPO" 'first(.[] | select(.merged_at != null
+            and .head.repo.full_name == $repo and (.head.ref | startswith("release/v"))) | .head.ref) // ""' <<<"$pr")
+          if ! [[ $ref =~ ^release/(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "not a release PR merge ($ref); nothing to tag"; exit 0
+          fi
+          tag=${BASH_REMATCH[1]}
+          gh api -X POST "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$tag" -f "sha=$SHA" >/dev/null
+          echo "tagged $tag at $SHA"
+          manual="Run it by hand: Actions > Release > Run workflow, ref $tag."
+          if gh workflow run release.yml --ref "$tag"; then
+            echo "started release.yml for $tag"
+          else
+            echo "::warning::could not start release.yml for $tag. The tag exists. $manual"
+          fi

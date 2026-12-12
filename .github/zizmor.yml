@@ -1,0 +1,9 @@
+# zizmor configuration for the GitHub Actions workflows (`make lint-ci`).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Every action is pinned to a commit hash, with its tag in a comment. Resolve a new one
+        # with `git ls-remote https://github.com/<owner>/<action>.git refs/tags/<tag>` (take the
+        # `^{}` line of an annotated tag).
+        "*": hash-pin

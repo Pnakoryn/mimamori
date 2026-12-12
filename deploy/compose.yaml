@@ -1,0 +1,58 @@
+# mimamori next to qBittorrent (linuxserver image). Example, see docs/DEPLOY.md#docker.
+#
+# Layout on the Docker host:
+#   (nothing to mount but /data: a fresh instance opens at /setup, the setup code is in
+#    `docker compose logs mimamori`; settings, including the qBittorrent password, are set in the web UI)
+#   /srv/anime               the library, shared by both containers
+#
+# Both containers see the library at different paths; the path map in the web UI translates:
+#   mimamori: /srv/anime -> /library            (library folder: /library)
+#   qBittorrent:      /srv/anime -> /downloads/anime
+#   path_map = [{ local = "/library", remote = "/downloads/anime" }]
+#
+# Run from this directory (paths are relative to this file): docker compose up -d
+
+services:
+  mimamori:
+    image: ghcr.io/pnakoryn/mimamori:latest
+    # image: ghcr.io/pnakoryn/mimamori:v1.0.0   # pin a release tag instead of latest
+    restart: unless-stopped
+    depends_on:
+      - qbittorrent
+    ports:
+      # The web UI and API. Bind to 127.0.0.1 if a reverse proxy on this host is the only client.
+      - "8085:8085"
+    volumes:
+      - adl-data:/data                       # SQLite database (data_dir)
+      - /srv/anime:/library                  # library folder (set in the web UI)
+    environment:
+      TZ: Etc/UTC
+      MIMAMORI_DATA_DIR: /data
+      # The service name works instead of an IP:
+      MIMAMORI_QBITTORRENT_URL: http://qbittorrent:8080
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    environment:
+      PUID: "1000"                           # owner of the downloaded files on the host
+      PGID: "1000"
+      TZ: Etc/UTC
+      WEBUI_PORT: "8080"
+    volumes:
+      - qbit-config:/config
+      - /srv/anime:/downloads/anime          # same storage as the library, seen at another path
+    # WebUI stays on the internal network; publish it only if you need it from the LAN:
+    # ports:
+    #   - "8080:8080"
+
+volumes:
+  adl-data:
+  qbit-config:

@@ -1,0 +1,38 @@
+name: library layout batch
+description: >
+  Batch subfolders ("[Group] Show S2 (01-12) [Batch]") and a top-level batch folder. The
+  Kaguya-sama top folder is ambiguous between the seasons on the list, so its season 1
+  batch stays unknown instead of being guessed. Season 1 needs attention: it is not
+  planned while those files may be its episodes.
+  The tree is the fixture of internal/library/testdata/layouts/batch.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 101921, progress: 0}
+  - {id: 112641, progress: 0}
+  - {id: 125367, progress: 0}
+  - {id: 136430, progress: 0}
+library_from: internal/library/testdata/layouts/batch/library
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        112641: "1-12"
+        136430: "1-24"
+      unknown:
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E01.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E02.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E03.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E04.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E05.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E06.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E07.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E08.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E09.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E10.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E11.mkv"
+        - "Kaguya-sama wa Kokurasetai/[Judas] Kaguya-sama wa Kokurasetai S1 (01-12) [1080p][Batch]/[Judas] Kaguya-sama wa Kokurasetai - S01E12.mkv"
+      attention:
+        101921: 'in "Kaguya-sama wa Kokurasetai"'
+      picks: []

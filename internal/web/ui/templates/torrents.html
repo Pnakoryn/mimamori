@@ -1,0 +1,33 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/downloads">{{icon "left"}}Downloads</a></p>
+<h1>Torrents</h1>
+{{with .Data}}
+{{if not .Running}}
+<p class="muted">The built-in torrent client is not running. It starts with the service; if it did not, test it under <a href="/settings/client">Settings, Download client</a>.</p>
+{{else}}
+<p class="muted small">Built-in client, {{.Mode}} network{{if .Addrs}}, listening on {{join .Addrs ", "}}{{end}}.
+  {{.Downloading}} downloading, {{.Seeding}} seeding · {{icon "down"}}<span class="sr-only">down</span> {{rate .DownRate}} {{icon "up"}}<span class="sr-only">up</span> {{rate .UpRate}}</p>
+{{if .Torrents}}
+<table class="stack-sm">
+  <thead><tr><th>Name</th><th>State</th><th>Progress</th><th>Down</th><th>Up</th><th>Peers</th><th>Ratio</th><th>Size</th></tr></thead>
+  <tbody>
+  {{range .Torrents}}
+  <tr>
+    <td data-label="Name">{{if .Name}}{{.Name}}{{else}}<span class="muted">{{.Hash}}</span>{{end}}</td>
+    <td data-label="State"><span class="badge {{tone .State}}">{{.ClientState}}</span>{{if .Error}} <span class="bad-text">{{.Error}}</span>{{end}}</td>
+    <td data-label="Progress">{{pct .Progress}}</td>
+    <td data-label="Down">{{rate .DownRate}}</td>
+    <td data-label="Up">{{rate .UpRate}}</td>
+    <td data-label="Peers">{{.Peers}}{{if .Seeds}} ({{.Seeds}} seeds){{end}}</td>
+    <td data-label="Ratio">{{printf "%.2f" .Ratio}}</td>
+    <td data-label="Size">{{if .Size}}{{size .Size}}{{else}}–{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}{{template "empty" "No torrents."}}{{end}}
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,52 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The preview page. Its panel ("planpanel") is in _plan.html: setup step 6 shows it as well. */}}
+
+{{/* GET /plan/panel while the job runs: the panel alone. */}}
+{{define "planpanelpartial"}}{{template "planpanel" .Data}}{{end}}
+
+{{/* GET /plan/panel once the job has ended: the page's state (warnings, buttons, panel) replaces #plan-state
+     (HX-Retarget), the "Preview started" flash goes, and #preview-say says how it ended. Only the region's content
+     is swapped (innerHTML): the node in the page since load stays, so screen readers announce the change. */}}
+{{define "planended"}}{{template "planstate" .}}
+<p id="flash" hx-swap-oob="delete"></p>
+<p id="preview-say" class="sr-only" role="status" hx-swap-oob="innerHTML">
+  {{- with .Data.Job}}{{if eq .State "failed"}}The preview could not run.{{else if eq .State "done"}}{{with .Plan}}The preview finished: {{len .Picks}} to download.{{end}}{{end}}{{end -}}
+</p>
+{{end}}
+
+{{/* What follows the preview job: the warnings, the two forms and the panel. Argument: the page. */}}
+{{define "planstate"}}
+<div id="plan-state">
+{{with .Data}}
+{{if .Running}}<p class="alert warn">{{icon "warn"}}A run is in progress. Wait for it to finish before previewing or starting another.</p>{{end}}
+{{if not .CanRun}}<p class="alert bad">{{icon "x"}}The pipeline is not running in this process, so nothing can be previewed or started here.</p>{{end}}
+
+<form method="post" action="/plan/preview" class="inline-form">
+  {{template "csrf" $.CSRF}}
+  <label class="check"><input type="checkbox" name="sync" value="1"{{if .Sync}} checked{{end}}> Sync the AniList list first</label>
+  <button class="primary" type="submit"{{if or .Running (not .CanRun)}} disabled{{end}}>Preview</button>
+</form>
+
+{{if ne .Job.State "idle"}}{{template "planpanel" .}}{{end}}
+
+<section class="panel" id="run">
+  <h2>Check now</h2>
+  <form method="post" action="/plan/run">
+    {{template "csrf" $.CSRF}}
+    {{if .DryRun}}<p class="muted">Dry run is on (<a href="/settings/downloads#dry-run">Settings › What to download</a>): the run records decisions but adds nothing to the download client.</p>
+    {{else if .Job.Plan}}<p class="muted">The run adds the picks above (as found by a fresh search) to the download client.</p>{{end}}
+    <button type="submit"{{if or .Running (not .CanRun)}} disabled{{end}}>Check now</button>
+  </form>
+</section>
+{{end}}
+</div>
+{{end}}
+
+{{define "content"}}
+<p class="crumb"><a href="/">{{icon "left"}}Dashboard</a></p>
+<h1>Preview</h1>
+<p>See what the next run would download right now, then run it. The preview scans the library, searches nyaa.si and can take a minute or more for a large list. It runs in the background and adds nothing.</p>
+<p id="preview-say" class="sr-only" role="status"></p>
+{{template "planstate" .}}
+{{end}}
+{{template "base" .}}

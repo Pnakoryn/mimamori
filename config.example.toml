@@ -1,0 +1,44 @@
+# Example mimamori configuration file. You rarely need one: `mimamori serve` starts
+# without it and the setup wizard (http://<host>:8085/setup) does the rest.
+# Default location: /etc/mimamori/config.toml (override with --config).
+#
+# The file holds only the bootstrap keys and secrets given as files. Everything else (library
+# folder, download client, lists, sources, mode, rules, notifications...) is stored in the database
+# and set in the web UI under Settings, or with `mimamori settings set <key> <value>`.
+# A file that sets such a key has it imported once on the first start; after that the key
+# is ignored and every start logs a warning until it is removed (docs/adr/0006-simple-to-run.md).
+# docs/OPTIONS.md lists every key and where it is set.
+#
+# Every key can also be set via MIMAMORI_<SECTION>_<KEY>, e.g. MIMAMORI_LISTEN=127.0.0.1:8085;
+# the environment overrides the file.
+
+# Bootstrap keys, read at every start.
+listen = "0.0.0.0:8085"              # address and port of the web UI and API
+data_dir = "/var/lib/mimamori" # the database and the secret store key (secret.key)
+
+[auth]
+mode = "password"                    # "password": admin password + API tokens; "none": open (only on a
+                                     # loopback listen; logs a warning)
+
+# Secrets from files (Docker secrets, a provisioning tool). Every credential can instead be entered
+# in the web UI (Settings), stored encrypted under data_dir/secret.key. A secret set
+# here or in the environment wins and is read-only in the UI. The credentials of other integrations
+# come from MIMAMORI_<SECTION>_<NAME>_<KEY> or ..._FILE, e.g. MIMAMORI_SOURCES_PROWLARR_API_KEY_FILE.
+
+# [anilist]
+# token_file = "/etc/mimamori/anilist.token"
+# client_secret_file = "/etc/mimamori/anilist.secret"
+
+# [qbittorrent]
+# password_file = "/etc/mimamori/qbit.pass"
+
+# [notify.ntfy]
+# url_file = "/etc/mimamori/ntfy.url"
+# token_file = "/etc/mimamori/ntfy.token"
+
+# [notify.discord]
+# url_file = "/etc/mimamori/discord.url"
+
+# [notify.webhook]
+# url_file = "/etc/mimamori/webhook.url"
+# token_file = "/etc/mimamori/webhook.token"

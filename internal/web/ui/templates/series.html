@@ -1,0 +1,441 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "tabdot"}}<span class="dot" role="img" aria-label="needs attention"></span>{{end}}
+
+{{define "content"}}
+{{with .Data}}
+{{$s := .S}}
+<p class="crumb"><a href="/series">{{icon "left"}}Series</a></p>
+<div class="series-head">
+  {{if .Cover}}<img class="cover" src="{{.Cover}}" alt="" width="160" height="226">{{else}}<div class="cover ph">{{initial $s.Title}}</div>{{end}}
+  <div>
+    <h1>{{$s.Title}}</h1>
+    <p class="muted">{{.Airing}}
+      {{with .NextAir}}· {{.}}{{end}}
+      {{if $s.ArchivedAt}}· archived{{end}}</p>
+    {{template "epbar" .Bar}}
+    <p class="small"><a href="/series/{{$s.ID}}?tab=details#gates">Download gates</a>{{if $s.GateOverrides}} <span class="badge">own</span>{{end}}
+      · <a href="/series/{{$s.ID}}?tab=details#ids">IDs</a></p>
+  </div>
+</div>
+
+{{with .Finished}}
+<section id="finished-watching" class="alert info">
+  <strong>Finished watching</strong> · Watched {{.Progress}} of {{.Episodes}}
+  {{template "completeform" .}}
+</section>
+{{end}}
+
+<nav class="subnav" aria-label="Series sections">
+  <a href="/series/{{$s.ID}}"{{if eq .Tab "overview"}} aria-current="page"{{end}}>Overview</a>
+  <a href="/series/{{$s.ID}}?tab=settings"{{if eq .Tab "settings"}} aria-current="page"{{end}}>Settings{{if not $s.FolderPath}} {{template "tabdot"}}{{end}}</a>
+  <a href="/series/{{$s.ID}}?tab=details"{{if eq .Tab "details"}} aria-current="page"{{end}}>Details{{if .OtherConflicts}} {{template "tabdot"}}{{end}}</a>
+</nav>
+
+{{if eq .Tab "settings"}}
+<section class="panel" id="actions">
+  <h2>What would you like to do?</h2>
+  {{with .FollowErr}}{{template "followerr" .}}{{end}}
+  <div class="actions">
+    <form method="post" action="/series/{{$s.ID}}/monitor">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="monitored" value="{{if $s.Monitored}}0{{else}}1{{end}}">
+      {{if $s.Monitored}}<span class="badge ok">monitored</span> <button type="submit">Stop monitoring</button>
+      {{else}}<span class="badge">not monitored</span> <button type="submit">Monitor</button>{{end}}
+    </form>
+    {{if not $s.Monitored}}
+    {{if $.Data.Follow.Can}}<form method="post" action="/series/{{$s.ID}}/follow">{{template "csrf" $.CSRF}}<button class="primary" type="submit">Follow</button></form>
+    {{else}}<span class="muted small">{{$.Data.Follow.Reason}} <a href="/settings/lists">Settings, Lists</a></span>{{end}}
+    {{else if $.Data.Follow.Unfollow}}
+    <details class="danger"><summary>Unfollow</summary>
+      <form method="post" action="/series/{{$s.ID}}/unfollow" class="inline-form">{{template "csrf" $.CSRF}}
+        <input type="hidden" name="confirm" value="yes">
+        <span>Stops following this one series on your list site. Pause and drop keep the entry and can be undone there; remove deletes the entry and its history on the list site and cannot be undone. Pause is the safer choice.</span>
+        <label>How <select name="how"><option value="pause">pause</option><option value="drop">drop</option><option value="remove">remove</option></select></label>
+        <button class="danger" type="submit">Unfollow this series</button></form></details>
+    {{end}}
+    <a class="btn" href="/series/{{$s.ID}}/fix">Fix the match</a>
+    <a class="btn" href="/series/{{$s.ID}}/search">Search for releases</a>
+  </div>
+  <details id="ignore"{{if or .Ignore.Errs .Ignore.Replace}} open{{end}}>
+    <summary>Ignore episodes</summary>
+    {{with .Ignore.Replace}}
+    <div class="stack" id="replace">
+      <p class="alert warn" role="status">{{icon "warn"}}{{.Sentence}}</p>
+      <details class="danger" open><summary>Replace with another release</summary>
+        <form method="post" action="/series/{{$s.ID}}/ignore" class="inline-form">{{template "csrf" $.CSRF}}
+          <input type="hidden" name="action" value="redownload">
+          <input type="hidden" name="replace" value="yes">
+          <input type="hidden" name="episodes" value="{{$.Data.Ignore.Episodes}}">
+          <input type="hidden" name="reason" value="{{$.Data.Ignore.Reason}}">
+          <span>Blocks the release that produced {{if eq .Count 1}}the file{{else}}the files{{end}} ({{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}) and looks for another one on the next check.
+            The current {{if eq .Count 1}}file is{{else}}files are{{end}} deleted once the new one is downloaded and identified as the episode (moved to the recycle folder <code>.mimamori-recycle</code> in the library); if the new download fails or is rejected, {{if eq .Count 1}}it stays{{else}}they stay{{end}}.
+            {{if .Others}}Episodes {{.Others}} are asked for again as well.{{end}} Keeping the file is the safer choice: close this box.</span>
+          <button class="danger" type="submit">Replace episode{{if ne .Count 1}}s{{end}} {{.Episodes}}</button>
+        </form>
+      </details>
+    </div>
+    {{end}}
+    <form method="post" action="/series/{{$s.ID}}/ignore" class="stack">
+      {{template "csrf" $.CSRF}}
+      <p class="muted small">Skip episodes you do not want, block them to never download them, or ask for them again.
+        Episodes on disk or being downloaded are left alone by the whole-season actions; download again of an episode on disk offers to replace it with another release.</p>
+      {{with index .Ignore.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}{{if $.Data.Ignore.Nothing}} <a href="/series/{{$s.ID}}#download">Change what this series downloads</a>{{end}}</p>{{end}}
+      <div class="fields">
+        <label>Episodes <input name="episodes" placeholder="3-5, 8" inputmode="text" autocomplete="off" value="{{.Ignore.Episodes}}"{{fieldattr .Ignore.Errs "episodes"}}>{{fielderr .Ignore.Errs "episodes"}}</label>
+        <label>Reason <input name="reason" placeholder="optional" maxlength="200" value="{{.Ignore.Reason}}"></label>
+        <label class="check"><input type="checkbox" name="scope" value="all"{{if .Ignore.All}} checked{{end}}> the whole season (asks to confirm)</label>
+      </div>
+      <p><button type="submit" name="action" value="skip">Skip</button>
+        <button type="submit" name="action" value="block">Block</button>
+        <button type="submit" name="action" value="redownload">Download again</button></p>
+    </form>
+  </details>
+</section>
+
+
+<p class="actions small">
+  <a href="/groups?series={{$s.ID}}">Group priority</a>
+</p>
+{{if .OwnMedia}}<p class="muted small">This series has its own language and format preference, which overrides the one on <a href="/settings/quality#language">Quality</a>.</p>{{end}}
+
+<section class="panel" id="matching">
+  <h2>Release group and Jellyfin show</h2>
+  <div id="release-group">
+    <p><strong>Release group:</strong>
+    {{if .Lock.Locked}}{{.Lock.Group}} (locked) <span class="muted small">{{.Lock.OriginText}}</span>
+    <form method="post" action="/series/{{$s.ID}}/group-unlock" class="inline">
+      {{template "csrf" $.CSRF}}<button type="submit">Remove</button>
+    </form>
+    {{else}}not locked{{end}}</p>
+    <form method="post" action="/series/{{$s.ID}}/group-lock" class="inline-form">
+      {{template "csrf" $.CSRF}}
+      <label>Lock to group <input name="group" required maxlength="100" autocomplete="off"></label>
+      <button type="submit">Lock to group</button>
+    </form>
+  </div>
+  <div id="show-mapping">
+    <p><strong>Jellyfin show:</strong>
+    {{if or $s.ShowTitle $s.ShowSource}}{{$s.ShowTitle}}, {{$s.ShowSeasonText}}, episode offset {{$s.ShowEpOffset}} <span class="muted small">{{if eq $s.ShowSource "manual"}}set by hand{{else}}derived from the relations{{end}}</span>{{else}}not mapped yet{{end}}</p>
+    <form method="post" action="/series/{{$s.ID}}/show-mapping" class="inline-form">
+      {{template "csrf" $.CSRF}}
+      {{with index .Mapping.Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <label>Show <input name="title" required maxlength="200" value="{{.Mapping.Title}}"{{fieldattr .Mapping.Errs "title"}}>{{fielderr .Mapping.Errs "title"}}</label>
+      <label>Season <input name="season" inputmode="numeric" maxlength="2" size="3" value="{{.Mapping.Season}}" placeholder="movie"{{fieldattr .Mapping.Errs "season"}}>{{fielderr .Mapping.Errs "season"}}</label>
+      <label>Episode offset <input name="offset" inputmode="numeric" maxlength="5" size="5" value="{{.Mapping.Offset}}"{{fieldattr .Mapping.Errs "offset"}}>{{fielderr .Mapping.Errs "offset"}}</label>
+      <button type="submit">Save the Jellyfin show</button>
+    </form>
+    {{if eq $s.ShowSource "manual"}}<form method="post" action="/series/{{$s.ID}}/show-mapping/reset" class="inline">
+      {{template "csrf" $.CSRF}}<button type="submit">Reset to automatic</button>
+    </form>{{end}}
+  </div>
+</section>
+
+<section class="panel" id="blocked">
+  <h2>Blocked releases <span class="count">{{len .Blocked}}</span></h2>
+  <p class="muted small">Rejecting a pick in the approval queue blocks that release for this series: the planner skips it and proposes the next-best one. Unblock a release to make it eligible again.</p>
+  {{if .Blocked}}
+  <table class="stack-sm">
+    <thead><tr><th>Release</th><th>Blocked</th><th></th></tr></thead>
+    <tbody>
+    {{range .Blocked}}
+    <tr>
+      <td data-label="Release" class="rel">{{.Release}}<div class="muted small"><code>{{.InfoHash}}</code></div></td>
+      <td data-label="Blocked" title="{{ts .BlockedAt}}">{{ago .BlockedAt}} <span class="muted small">{{.BlockedBy}}</span></td>
+      <td data-label="">
+        <form method="post" action="/series/{{$s.ID}}/blocked/delete" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="infohash" value="{{.InfoHash}}"><button type="submit" aria-label="Unblock {{.Release}}">Unblock</button></form>
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  <details class="danger"><summary>Clear all</summary>
+    <form method="post" action="/series/{{$s.ID}}/blocked/clear" class="inline-form">{{template "csrf" $.CSRF}}
+      <span>Unblocks all {{len .Blocked}} releases of this series; the planner may propose them again. Rejecting a pick blocks one again.</span>
+      <button class="danger" type="submit">Unblock {{len .Blocked}} releases</button>
+    </form>
+  </details>
+  {{else}}{{template "emptyhelp" (list "No blocked releases." "Rejecting a pick in the approval queue blocks the release and looks for another one." "" "")}}{{end}}
+</section>
+
+<section class="panel" id="folder">
+  <h2>Library folder</h2>
+  {{if $s.FolderPath}}
+  <p><code>{{derefStr $s.FolderPath}}</code> {{if $s.FolderLocked}}<span class="badge ok">locked by hand</span>{{else}}<span class="badge">auto-mapped</span>{{end}}</p>
+  {{else}}<p class="muted">No folder is mapped.</p>{{end}}
+  {{if $s.ArchivedAt}}<p>Archived to <code>{{derefStr $s.ArchivePath}}</code> on {{$s.ArchivedAt.Format "2006-01-02"}}</p>
+  {{else if $s.ArchiveNote}}<p class="muted">Archive: {{$s.ArchiveNote}}</p>{{end}}
+  <form method="post" action="/series/{{$s.ID}}/folder" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    {{template "foldermap" .}}
+  </form>
+  {{/* POST /series/{id}/scan: a scan of this series' folders only; disabled while a run is in progress. */}}
+  <form method="post" action="/series/{{$s.ID}}/scan">
+    {{template "csrf" $.CSRF}}
+    <label class="check"><input type="checkbox" name="full" value="1" aria-describedby="series-scan-full-hint"> Identify every file again</label>
+    <p class="hint" id="series-scan-full-hint">Slower: reads every file name again, not only new and changed ones.</p>
+    <div class="actions"><button type="submit"{{if .Running}} disabled{{end}}>Scan this series' folder</button>{{if .Running}} <span class="muted">A run is in progress.</span>{{end}}</div>
+  </form>
+  {{if $s.FolderPath}}
+  <details class="danger"><summary>Forget this folder</summary>
+    <form method="post" action="/series/{{$s.ID}}/folder" class="inline-form">{{template "csrf" $.CSRF}}
+      <span>Removes the link between this series and <code>{{derefStr $s.FolderPath}}</code>. No files are deleted; the next scan may map a folder again, and you can choose one by hand.</span>
+      <button class="danger" name="action" value="clear" type="submit">Forget this folder</button>
+    </form>
+  </details>
+  {{end}}
+</section>
+
+<section class="panel" id="aliases">
+  <h2>Titles and aliases</h2>
+  <p class="muted small">Aliases make recognition match release names that use another title. They apply at once.</p>
+  <ul class="plain">
+    {{range $s.Titles}}{{if ne .Kind "user"}}<li>{{.Title}} <span class="badge">{{.Kind}}</span></li>{{end}}{{end}}
+    {{range $s.Aliases}}
+    <li>{{.}} <span class="badge ok">alias</span>
+      <form method="post" action="/series/{{$s.ID}}/aliases/delete" class="inline">
+        {{template "csrf" $.CSRF}}<input type="hidden" name="title" value="{{.}}"><button class="link" type="submit" aria-label="Remove alias {{.}}">remove</button>
+      </form></li>
+    {{end}}
+  </ul>
+  <form method="post" action="/series/{{$s.ID}}/aliases" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <label>New alias <input name="title" required maxlength="200" autocomplete="off"></label>
+    <button type="submit">Add alias</button>
+  </form>
+</section>
+
+
+{{else if eq .Tab "details"}}
+<p class="muted">
+  {{$s.Format}}{{if $s.SeasonYear}} · {{derefInt $s.SeasonYear}}{{end}} · {{.Airing}}
+  {{if $s.Episodes}}· {{derefInt $s.Episodes}} episodes{{end}}
+  · list: {{with $s.ListStatus}}{{listStatus .}}, progress {{$s.Progress}}{{else}}not on the list{{end}}
+  {{if gt (len $s.Lists) 1}}({{range $i, $l := $s.Lists}}{{if $i}}; {{end}}{{$l.Instance}}: {{listStatus $l.Status}} {{$l.Progress}}{{end}}){{end}}
+</p>
+{{with .Sync}}<p class="muted small" id="progress-sync">Progress synced from Jellyfin (user {{.User}}), last checked {{ago .At}}</p>{{end}}
+
+<p class="actions small">
+  {{range .IDs}}{{if and .Entry .URL}}<a href="{{.URL}}" rel="noreferrer noopener">{{siteName .Namespace}}</a> {{end}}{{end}}
+</p>
+
+{{if .OtherConflicts}}<details id="conflicts">
+  <summary>ID conflicts that do not hold planning <span class="count">{{len .OtherConflicts}}</span></summary>
+  {{range .OtherConflicts}}<div class="alert warn" role="status">{{icon "warn"}}<strong>ID conflict:</strong> {{.Detail}}.
+  {{if .Mergeable}}{{$into := .SeriesID}}{{$other := .OtherSeriesID}}{{if eq $s.ID .OtherSeriesID}}{{$into = .OtherSeriesID}}{{$other = .SeriesID}}{{end}}
+  <details class="danger"><summary>Merge series {{$other}} into this one</summary><form method="post" action="/conflicts/{{.ID}}/merge" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="tab" value="details"><input type="hidden" name="into" value="{{$into}}"><span>Moves everything of series {{$other}} into series {{$into}} and deletes series {{$other}}. This cannot be undone. "Keep apart" leaves both as they are.</span><button class="danger" type="submit">Merge and delete series {{$other}}</button></form></details>{{end}}
+  <form method="post" action="/conflicts/{{.ID}}/dismiss" class="inline">{{template "csrf" $.CSRF}}<input type="hidden" name="back" value="/series/{{$s.ID}}?tab=details"><button type="submit">{{if .Mergeable}}Keep apart{{else}}Dismiss{{end}}</button></form></div>{{end}}
+</details>{{end}}
+
+<section class="panel" id="downloads">
+  <h2>Downloads</h2>
+  {{if .Downloads.Rows}}{{template "downloadtable" (withCSRF .Downloads $.CSRF)}}
+  <p class="muted small">Newest first. All downloads: <a href="/downloads">Downloads</a>.</p>
+  {{else}}{{template "emptyhelp" (list "No downloads for this series yet." "What a check adds to the download client for this series is listed here." "" "")}}{{end}}
+</section>
+
+<details id="engine">
+<summary>Engine details: IDs and decisions</summary>
+<section class="panel" id="ids">
+  <h2>IDs</h2>
+  <p class="muted small">The series' entries at the list and metadata sites. The series number <code>{{$s.ID}}</code> is this service's own. An <span class="badge ok">entry</span> ID is the series' entry on one of your lists; the others are cross references, with where they came from. Detaching an ID that does not belong here makes the next sync give its entry a series of its own.</p>
+  {{if .IDs}}
+  <ul class="plain">
+    {{range .IDs}}
+    <li><code>{{.Namespace}}:{{.ID}}</code>{{if .URL}} <a href="{{.URL}}" rel="noreferrer noopener">open</a>{{end}}
+      {{if .Entry}}<span class="badge ok">entry</span>{{end}} <span class="muted small">{{.Source}}</span>
+      <details class="danger"><summary>Detach</summary>
+      <form method="post" action="/series/{{$s.ID}}/ids/detach" class="inline-form">
+        {{template "csrf" $.CSRF}}<input type="hidden" name="namespace" value="{{.Namespace}}"><input type="hidden" name="external_id" value="{{.ID}}">
+        <span>Removes {{.Namespace}}:{{.ID}} from this series. If it does not belong elsewhere, the next sync gives its entry a series of its own.</span>
+        <button class="danger" type="submit">Detach {{.Namespace}}:{{.ID}}</button>
+      </form></details></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="muted">No IDs known.</p>{{end}}
+</section>
+
+<section class="panel" id="decisions">
+  <h2>Why was this picked or skipped?</h2>
+  <p class="muted small">Look up what runs decided about this series' releases, by episode or a part of the release title; leave both empty for all of them. Decisions are kept for 2 days (and those of the series' latest run).</p>
+  {{template "decisionsearch" .Search}}
+</section>
+
+<section class="panel" id="gates">
+  <h2>Download gates</h2>
+  <p class="muted small">The chain this series is evaluated with. Rows marked <em>own</em> are changed for this series; the rest follow the
+    <a href="/settings/gates">global download gates</a>. Download limits are global.</p>
+  <table class="stack-sm">
+    <thead><tr><th>Gate</th><th>State</th><th>Settings</th></tr></thead>
+    <tbody>
+    {{range .GateRows}}
+    <tr>
+      <td data-label="Gate"><span title="{{.Name}}">{{.Title}}</span>{{if .Own}} <span class="badge">own</span>{{end}}</td>
+      <td data-label="State">{{if .On}}<span class="badge ok">on</span>{{else}}<span class="badge">off</span>{{end}}</td>
+      <td data-label="Settings">{{.Settings}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  <details{{if $s.GateOverrides}} open{{end}}>
+    <summary>Change the gates for this series</summary>
+    {{$f := .GateForm}}
+    <form method="post" action="/series/{{$s.ID}}/gates" class="stack">
+      {{template "csrf" $.CSRF}}
+      <p class="muted small">A blank field follows the global configuration.</p>
+      <div class="fields">
+        {{range .GateRows}}{{if and (ne (printf "%s" .Name) "run_caps") (ne (printf "%s" .Name) "ledger")}}
+        {{$k := printf "%s.enabled" .Name}}
+        <label>{{.Title}}
+          <select name="{{$k}}">
+            <option value=""{{if not (index $f $k)}} selected{{end}}>follow global ({{if .On}}on{{else}}off{{end}})</option>
+            <option value="on"{{if eq (index $f $k) "on"}} selected{{end}}>on</option>
+            <option value="off"{{if eq (index $f $k) "off"}} selected{{end}}>off</option>
+          </select>
+        </label>
+        {{end}}{{end}}
+        <label>Keep watched episodes (list progress) <input name="list_progress.offset" value="{{index $f "list_progress.offset"}}" inputmode="numeric"></label>
+        <label>Air-date window, days <input name="air_date.days" value="{{index $f "air_date.days"}}" inputmode="numeric"></label>
+        <label>Look-ahead, unwatched episodes <input name="look_ahead.max" value="{{index $f "look_ahead.max"}}" inputmode="numeric"></label>
+        <label>List statuses that download <input name="list_status.statuses" value="{{index $f "list_status.statuses"}}" placeholder="{{join .ListStatuses ", "}}">
+          <span class="hint">Comma-separated.</span></label>
+        {{$k := "list_status.planning_only_airing"}}
+        <label>PLANNING only while airing
+          <select name="{{$k}}">
+            <option value=""{{if not (index $f $k)}} selected{{end}}>follow global</option>
+            <option value="on"{{if eq (index $f $k) "on"}} selected{{end}}>on</option>
+            <option value="off"{{if eq (index $f $k) "off"}} selected{{end}}>off</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit">Save for this series</button>
+        {{if $s.GateOverrides}}<button name="action" value="clear" type="submit">Follow the global gates</button>{{end}}
+      </div>
+    </form>
+  </details>
+</section>
+
+<section class="panel" id="pins">
+  <h2>Pins</h2>
+  <p class="muted small">A pin identifies a release (by info hash) or every release with a name prefix as this series, beating all other matching.</p>
+  {{if $s.Pins}}
+  <ul class="plain">
+    {{range $s.Pins}}
+    <li><span class="badge">{{.Kind}}</span> <code>{{.Key}}</code>
+      <form method="post" action="/series/{{$s.ID}}/pins/delete" class="inline">
+        {{template "csrf" $.CSRF}}<input type="hidden" name="kind" value="{{.Kind}}"><input type="hidden" name="key" value="{{.Key}}"><button class="link" type="submit">remove</button>
+      </form></li>
+    {{end}}
+  </ul>
+  {{end}}
+  <form method="post" action="/series/{{$s.ID}}/pins" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <label>Kind <select name="kind"><option value="prefix">prefix</option><option value="infohash">infohash</option></select></label>
+    <label>Key <input name="key" required autocomplete="off"></label>
+    <button type="submit">Add pin</button>
+  </form>
+</section>
+</details>
+
+{{else}}
+{{range .Conflicts}}<div class="alert warn" role="status">{{icon "warn"}}<strong>ID conflict (nothing of either series is planned):</strong> {{.Detail}}.
+  {{if .Mergeable}}{{$into := .SeriesID}}{{$other := .OtherSeriesID}}{{if eq $s.ID .OtherSeriesID}}{{$into = .OtherSeriesID}}{{$other = .SeriesID}}{{end}}
+  <details class="danger"><summary>Merge series {{$other}} into this one</summary><form method="post" action="/conflicts/{{.ID}}/merge" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="tab" value="overview"><input type="hidden" name="into" value="{{$into}}"><span>Moves everything of series {{$other}} into series {{$into}} and deletes series {{$other}}. This cannot be undone. "Keep apart" leaves both as they are.</span><button class="danger" type="submit">Merge and delete series {{$other}}</button></form></details>{{end}}
+  <form method="post" action="/conflicts/{{.ID}}/dismiss" class="inline">{{template "csrf" $.CSRF}}<input type="hidden" name="back" value="/series/{{$s.ID}}"><button type="submit">{{if .Mergeable}}Keep apart{{else}}Dismiss{{end}}</button></form></div>{{end}}
+{{if $s.Attention}}<div class="alert warn" role="status">{{icon "warn"}}<strong>Needs attention:</strong> nothing is planned for this series.<ul class="plain tight">{{range $s.Attention}}<li>{{.}}</li>{{end}}</ul><a href="/series/{{$s.ID}}/fix">Fix the match</a> to solve it.</div>{{end}}
+{{range $s.LibraryProblems}}<div class="alert warn" role="status">{{icon "warn"}}<strong>Library problem:</strong> {{.}}
+  <form method="post" action="/series/{{$s.ID}}/confirm-removal" class="inline">{{template "csrf" $.CSRF}}<button type="submit">Yes, I deleted them</button></form></div>{{end}}
+{{range $s.Notes}}<p class="alert warn">{{icon "warn"}}{{.}}</p>{{end}}
+{{if $s.Uncertain}}<p class="alert warn">{{icon "warn"}}The episode count is unknown; the grid shows what has been seen in releases.</p>{{end}}
+
+<section class="panel" id="episodes">
+  <h2>Episodes{{if $s.WantedRanges}} <span class="muted small">missing: {{$s.WantedRanges}}</span>{{end}}</h2>
+  {{if $s.Grid}}
+  <ol class="tape" aria-label="Episode grid">
+    {{range $s.Grid}}{{if .Requested}}<li class="ep {{.State}} requested" title="Episode {{.Episode}}: {{stateWord .State}}, requested by you: downloaded whatever the download choice says, unless the series is set to Nothing"><a href="/series/{{$s.ID}}?episode={{.Episode}}#episode-detail"><span class="n">{{.Episode}}</span><span class="m">{{icon "up"}}</span><span class="sr-only">Episode {{.Episode}}: {{stateWord .State}}, requested by you</span></a></li>{{else}}<li class="ep {{.State}}" title="Episode {{.Episode}}: {{stateWord .State}}{{if and .Gate .Reason (ne .Gate "ledger")}} ({{.Gate}}: {{.Reason}}){{else if and .Reason (ne .State "present")}} ({{.Reason}}){{end}}{{range .Files}}&#10;{{.}}{{end}}"><a href="/series/{{$s.ID}}?episode={{.Episode}}#episode-detail"><span class="n">{{.Episode}}</span><span class="m">{{icon (stateIcon .State)}}</span><span class="sr-only">Episode {{.Episode}}: {{stateWord .State}}{{if and .Reason (ne .State "present")}}: {{.Reason}}{{end}}</span></a></li>{{end}}{{end}}
+  </ol>
+  <p class="legend small">
+    {{range $st := list "present" "in_flight" "wanted" "removed" "skipped" "blocked" "unavailable"}}{{$n := index $.Data.Counts $st}}{{if $n}}<span class="ep {{$st}}">{{icon (stateIcon $st)}} {{$n}} {{stateWord $st}}</span>
+    {{end}}{{end}}{{with index $.Data.Counts "requested"}}<span class="ep wanted requested">{{icon "up"}} {{.}} of the missing requested by you: wanted whatever the download choice says, unless it is Nothing</span>{{end}}
+  </p>
+  {{with $.Data.LeftOut}}<ul class="legend small plain" id="left-out">
+    {{range .}}<li>{{if .Plural}}Episodes{{else}}Episode{{end}} {{.Ranges}}: {{if eq .Why "count_unknown"}}the episode count is unknown; set it or fix the match (<a href="/series/{{$s.ID}}/fix">fix the match</a>){{else}}{{.Words}}{{end}}</li>
+    {{end}}</ul>{{end}}
+  {{else}}{{template "emptyhelp" (list "No episodes known yet." "AniList gives no episode count or air date for this series yet; if it is the wrong show, fix the match." (printf "/series/%d/fix" $s.ID) "Fix the match")}}{{end}}
+  <p><strong>Next:</strong> {{.Next}}</p>
+  {{if $s.LockedOut}}<form method="post" action="/series/{{$s.ID}}/group-unlock" class="inline">
+    {{template "csrf" $.CSRF}}<button type="submit">Remove the lock</button>
+  </form> <a class="btn" href="/series/{{$s.ID}}/search">Search</a>{{end}}
+  {{with $s.Cause}}{{if eq .Action "approve"}}<p class="actions"><a class="btn" href="/approvals">Open the approval queue</a></p>{{else if eq .Action "retry"}}<form method="post" action="/series/{{$s.ID}}/retry" class="inline">
+    {{template "csrf" $.CSRF}}<button type="submit">Try again</button>
+  </form>{{end}}{{end}}
+  <p class="actions"><a class="btn" href="/series/{{$s.ID}}/search">Search for releases</a> <a class="btn" href="/series/{{$s.ID}}/fix">Fix the match</a></p>
+  {{if $s.Removed}}
+  <h3>Removed from the library</h3>
+  <p class="muted small">These were downloaded or on disk once and were deleted. They are not downloaded again unless you ask.</p>
+  <ul class="plain">
+    {{range $s.Removed}}
+    <li>Episode {{.Episode}}{{if .Path}} <code>{{.Path}}</code>{{end}} <span class="muted small">{{.Since.UTC.Format "2006-01-02 15:04"}} UTC</span>
+      <form method="post" action="/series/{{$s.ID}}/redownload" class="inline">
+        {{template "csrf" $.CSRF}}<input type="hidden" name="episode" value="{{.Episode}}"><button type="submit">Download again</button>
+      </form></li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{with $.Data.Fetch}}
+  <details class="confirm" id="fetch-missing"><summary>{{if .Whole}}Download the whole series{{else}}Download the missing episodes{{end}}</summary>
+  <form method="post" action="/series/{{$s.ID}}/fetch-missing" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <input type="hidden" name="confirm" value="1">
+    <span>Searches and sends episodes {{.Ranges}} to the download client{{if not $s.Monitored}} and starts monitoring the series{{end}}. Downloads that have started are not undone by this page.</span>
+    <button class="primary" type="submit">{{if .Whole}}Download the whole series now{{else}}Download episodes {{.Ranges}} now{{end}}</button>
+  </form></details>
+  {{end}}
+  {{if $s.Held}}
+  <details id="held"{{if and (not (index $.Data.Counts "wanted")) (not (index $.Data.Counts "in_flight"))}} open{{end}}>
+  <summary>Held back by the download gates</summary>
+  <ul class="plain">
+    {{range $s.Held}}<li>Episodes {{.Ranges}} <span class="badge">{{.Gate}}</span> <span class="muted">{{.Reason}}</span></li>{{end}}
+  </ul>
+  </details>
+  {{end}}
+</section>
+{{with .Episode}}<section class="panel" id="episode-detail">
+  <h2>Episode {{.Episode}}: {{stateWord .State}}</h2>
+  {{if and .Reason (ne .State "present")}}<p>{{.Reason}}</p>{{end}}
+  {{if .Files}}<ul class="plain">{{range .Files}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
+  <p>{{.Explain.Summary}}</p>
+  {{if ne .State "present"}}<p>{{with .Search}}Last searched {{ago .LastSearchAt}}, {{.Attempts}} {{if eq .Attempts 1}}search{{else}}searches{{end}} so far; {{if not $.Data.Episode.NextSearch.IsZero}}the next search is {{until $.Data.Episode.NextSearch}}{{else}}the next run searches it{{end}}.{{else}}Never searched yet: the next run searches it.{{end}}</p>{{end}}
+  <p><a href="/decisions?series={{$s.ID}}&amp;episode={{.Episode}}">Search the decision log for episode {{.Episode}} (kept 2 days)</a></p>
+</section>{{end}}
+
+{{with .List}}<section class="panel" id="your-list">
+  <h2>Your list</h2>
+  <form method="post" action="/series/{{$s.ID}}/list" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    {{if .DryRun}}<p class="muted">Dry run is on: nothing is written to AniList.</p>{{end}}
+    <label>Status
+      <select name="status"{{fieldattr .Errs "status"}}>
+        {{$cur := .Status}}{{range $.Data.ListStatuses}}<option value="{{.}}"{{if eq . $cur}} selected{{end}}>{{listStatus .}}</option>{{end}}
+      </select>{{fielderr .Errs "status"}}
+    </label>
+    <label>Progress
+      <input type="number" name="progress" min="0"{{if .MaxProgress}} max="{{.MaxProgress}}"{{end}} inputmode="numeric" value="{{.Progress}}"{{fieldattr .Errs "progress"}}>{{fielderr .Errs "progress"}}
+    </label>
+    {{if .ShowScore}}<label>{{.Label}}
+      <input type="number" name="score" min="0"{{if .Max}} max="{{.Max}}"{{end}} step="{{.Step}}" inputmode="decimal" value="{{.Score}}"{{fieldattr .Errs "score"}}>{{fielderr .Errs "score"}}
+      <small>Blank keeps the current score.</small>
+    </label>{{end}}
+    <button class="primary" type="submit"{{if .DryRun}} disabled{{end}}>Save</button>
+    <button type="submit" name="action" value="plus1"{{if .DryRun}} disabled{{end}}>+1 episode</button>
+  </form>
+</section>{{end}}
+
+<section class="panel" id="download">
+  {{template "seriesdownload" (list (printf "%d" $s.ID) $.CSRF .Download.Choice .Download.Global)}}
+</section>
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

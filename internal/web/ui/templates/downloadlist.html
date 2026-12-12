@@ -1,0 +1,16 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<h1>Downloads</h1>
+{{with .Data}}
+<p class="muted small">Every download this app started, with any download client, newest first. A download that failed or left the client stays listed with its last state and error.{{if .Builtin}} Transfer details of the built-in client: <a href="/torrents">Torrents</a>.{{end}}</p>
+<nav class="chips" aria-label="State">
+  {{range .Chips}}<a class="chip" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}} <span class="muted">{{.Count}}</span></a>{{end}}
+</nav>
+{{if .Table.Rows}}
+{{template "downloadtable" (withCSRF .Table $.CSRF)}}
+<p class="muted small">Newest first, {{.Limit}} a page.{{with .Older}} <a href="{{.}}">Older downloads</a>{{end}}</p>
+{{else if .State}}{{template "emptyhelp" (list "No downloads in this state." "Other states may have some." "/downloads" "Show all downloads")}}
+{{else}}{{template "emptyhelp" (list "No downloads yet." "What a check adds to the download client is listed here, with its state and progress." "/series" "See the series")}}{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

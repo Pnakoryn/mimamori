@@ -1,0 +1,32 @@
+name: AnimeTosho is never contacted unless enabled
+description: >
+  The same outage as scenario 21 without [animetosho] enabled: nothing is picked and the
+  fallback source gets no request.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 11}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds: []
+tosho:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+steps:
+  - name: nyaa blocked
+    dry_run: true
+    nyaa_blocked: true
+    expect:
+      picks: []
+      tosho_queries: 0
+      unresolved:
+        - {series: 130003, episodes: "12", reason: "source failed"}

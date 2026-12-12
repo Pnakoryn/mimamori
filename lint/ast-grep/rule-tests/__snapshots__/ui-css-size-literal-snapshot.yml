@@ -1,0 +1,170 @@
+id: ui-css-size-literal
+snapshots:
+  '.a { border-left-width: thick; }':
+    labels:
+    - source: thick
+      style: primary
+      start: 24
+      end: 29
+    - source: border-left-width
+      style: secondary
+      start: 5
+      end: 22
+    - source: 'border-left-width: thick;'
+      style: secondary
+      start: 5
+      end: 30
+  '.a { border-radius: 4px; }':
+    labels:
+    - source: 4px
+      style: primary
+      start: 20
+      end: 23
+    - source: px
+      style: secondary
+      start: 21
+      end: 23
+    - source: border-radius
+      style: secondary
+      start: 5
+      end: 18
+    - source: 'border-radius: 4px;'
+      style: secondary
+      start: 5
+      end: 24
+  '.a { border-width: 0 0 2px; }':
+    labels:
+    - source: 2px
+      style: primary
+      start: 23
+      end: 26
+    - source: px
+      style: secondary
+      start: 24
+      end: 26
+    - source: border-width
+      style: secondary
+      start: 5
+      end: 17
+    - source: 'border-width: 0 0 2px;'
+      style: secondary
+      start: 5
+      end: 27
+  '.a { border: 1px solid var(--line); }':
+    labels:
+    - source: 1px
+      style: primary
+      start: 13
+      end: 16
+    - source: px
+      style: secondary
+      start: 14
+      end: 16
+    - source: border
+      style: secondary
+      start: 5
+      end: 11
+    - source: 'border: 1px solid var(--line);'
+      style: secondary
+      start: 5
+      end: 35
+  '.a { font-size: 2.5rem; }':
+    labels:
+    - source: 2.5rem
+      style: primary
+      start: 16
+      end: 22
+    - source: rem
+      style: secondary
+      start: 19
+      end: 22
+    - source: font-size
+      style: secondary
+      start: 5
+      end: 14
+    - source: 'font-size: 2.5rem;'
+      style: secondary
+      start: 5
+      end: 23
+  '.a { font-size: max(1rem, 16px); }':
+    labels:
+    - source: 1rem
+      style: primary
+      start: 20
+      end: 24
+    - source: rem
+      style: secondary
+      start: 21
+      end: 24
+    - source: font-size
+      style: secondary
+      start: 5
+      end: 14
+    - source: 'font-size: max(1rem, 16px);'
+      style: secondary
+      start: 5
+      end: 32
+  '.a { font-size: small; }':
+    labels:
+    - source: small
+      style: primary
+      start: 16
+      end: 21
+    - source: font-size
+      style: secondary
+      start: 5
+      end: 14
+    - source: 'font-size: small;'
+      style: secondary
+      start: 5
+      end: 22
+  '.a { font: 600 14px/1.5 var(--font); }':
+    labels:
+    - source: px/1.5
+      style: primary
+      start: 17
+      end: 23
+    - source: font
+      style: secondary
+      start: 5
+      end: 9
+    - source: 'font: 600 14px/1.5 var(--font);'
+      style: secondary
+      start: 5
+      end: 36
+  '.a { outline: 2px solid var(--focus); }':
+    labels:
+    - source: 2px
+      style: primary
+      start: 14
+      end: 17
+    - source: px
+      style: secondary
+      start: 15
+      end: 17
+    - source: outline
+      style: secondary
+      start: 5
+      end: 12
+    - source: 'outline: 2px solid var(--focus);'
+      style: secondary
+      start: 5
+      end: 37
+  '.a { width: 2rem; border-radius: 50px; }':
+    labels:
+    - source: 50px
+      style: primary
+      start: 33
+      end: 37
+    - source: px
+      style: secondary
+      start: 35
+      end: 37
+    - source: border-radius
+      style: secondary
+      start: 18
+      end: 31
+    - source: 'border-radius: 50px;'
+      style: secondary
+      start: 18
+      end: 38

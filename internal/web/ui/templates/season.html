@@ -1,0 +1,50 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "seasoncards"}}
+<ul class="cards">
+  {{$top := .}}{{range $i, $_ := .Cards}}
+  <li class="card panel">
+    {{$c := anilistCover .AniListID}}
+    <div class="card-cover" aria-hidden="true">{{if $c}}<img src="{{$c}}" alt=""{{if ge $i 4}} loading="lazy" decoding="async"{{end}} width="230" height="345">{{else}}<div class="cover ph">{{initial .Title}}</div>{{end}}</div>
+    <div class="card-body">
+      <span class="card-title" title="{{.Title}}">{{.Title}}</span>
+      {{with .SequelOf}}<span class="muted small">Sequel to {{.}}</span>{{end}}
+      <div class="card-meta"><span class="muted small">{{.Meta}}</span></div>
+      <div class="card-meta">
+        {{if .OnList}}<a class="badge ok" href="/series/{{.SeriesID}}">{{toneIcon "ok"}}on your list</a>
+        {{else}}<form method="post" action="/follow" class="inline">{{template "csrf" $top.CSRF}}<input type="hidden" name="namespace" value="anilist"><input type="hidden" name="id" value="{{.AniListID}}"><input type="hidden" name="back" value="{{$top.Back}}"><button class="primary" type="submit">Follow</button></form>{{end}}
+        <a class="small" href="https://anilist.co/anime/{{.AniListID}}" rel="noreferrer noopener">AniList</a>
+      </div>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+{{define "content"}}
+{{$page := .}}
+{{with .Data}}
+<h1>{{.Title}}</h1>
+<nav class="week-nav" aria-label="Season">
+  <a class="btn" href="{{.PrevHref}}">{{icon "left"}} {{.PrevLabel}}</a>
+  <a class="btn" href="{{.NextHref}}">{{.NextLabel}} {{icon "right"}}</a>
+</nav>
+{{with .Notice}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+{{if .NoLister}}{{template "emptyhelp" (list "Connect AniList in Settings, Lists to see the season." "The season comes from AniList." "/settings/lists" "Settings, Lists")}}
+{{else if .Err}}<p class="alert bad" role="alert">{{icon "x"}}AniList could not be reached: {{.Err}}. Try again later.</p>
+{{else}}
+  {{$d := .}}
+  {{if .Sequels}}
+  <section>
+    <h2>New seasons of shows you watched</h2>
+    {{template "seasoncards" (seasonCards .Sequels $d.Back $page.CSRF)}}
+  </section>
+  {{end}}
+  <section>
+    <h2>Everything else</h2>
+    {{if .Others}}{{template "seasoncards" (seasonCards .Others $d.Back $page.CSRF)}}
+    {{else}}<p class="muted">Nothing else is listed for this season.</p>{{end}}
+  </section>
+  <p class="muted small">From AniList, updated {{ago .FetchedAt}}.</p>
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

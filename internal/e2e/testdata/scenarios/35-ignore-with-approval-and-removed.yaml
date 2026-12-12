@@ -1,0 +1,73 @@
+name: skip and block interact with approval rejects and removed episodes
+description: >
+  Approve mode queues episodes 9-12 of Bocchi the Rock!. The user rejects 12 in the queue
+  (skipped, actor approval), then blocks it (the same ledger state machine: skipped to
+  blocked, now held with the user's reason, not proposed again), then asks for it again and it
+  is queued anew. Episode 8 was on disk and is deleted (acquired_removed, removed_by_user);
+  the user skips it (replacing the removal), then asks for it again.
+config:
+  groups: [SubsPlease]
+  mode: approve
+  approval_expire: 720h
+  stall_timeout: 1000h
+anilist:
+  - {id: 130003, progress: 7}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 8, to: 12}
+steps:
+  - name: queued
+    expect:
+      queued: 4
+      approvals: {pending: 4}
+      qbit_requests: 0
+  - name: episode 8 is deleted
+    advance: 15m
+    del_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+    expect:
+      ledger: {130003: {on_disk: "1-7", acquired_removed: "8"}}
+      history:
+        - {series: 130003, episode: 8, from: on_disk, to: acquired_removed, actor: library, reason: removed_by_user}
+  - name: rejected
+    advance: 15m
+    reject: ["Bocchi the Rock! - 12"]
+    expect:
+      approvals: {pending: 3, rejected: 1}
+      ledger: {130003: {on_disk: "1-7", skipped: "12", acquired_removed: "8"}}
+      history:
+        - {series: 130003, episode: 12, from: none, to: skipped, actor: approval, reason: "rejected in the approval queue"}
+  - name: blocked on top of the reject
+    advance: 15m
+    set_ledger:
+      - {series: 130003, episodes: "12", state: blocked, reason: "never"}
+      - {series: 130003, episodes: "8", state: skipped, reason: "not interested"}
+    expect:
+      queued: 0
+      approvals: {pending: 3, rejected: 1}
+      held:
+        - {series: 130003, episodes: "8", gate: ledger, reason: "skipped (user: not interested)"}
+        - {series: 130003, episodes: "12", gate: ledger, reason: "blocked (user: never)"}
+      ledger: {130003: {on_disk: "1-7", blocked: "12", skipped: "8"}}
+      history:
+        - {series: 130003, episode: 12, from: skipped, to: blocked, actor: user}
+        - {series: 130003, episode: 8, from: acquired_removed, to: skipped, actor: user}
+  - name: asked for again
+    advance: 15m
+    set_ledger:
+      - {series: 130003, episodes: "12", state: wanted, reason: "download again"}
+      - {series: 130003, episodes: "8", state: wanted, reason: "download again"}
+    expect:
+      queued: 2
+      approvals: {pending: 5, rejected: 1}
+      held: []
+      history:
+        - {series: 130003, episode: 12, from: blocked, to: wanted, actor: user, reason: "download again"}

@@ -1,0 +1,71 @@
+id: sqlite-double-quotes
+snapshots:
+  ? |
+    func f() { db.QueryRow(`SELECT 1 WHERE a = "x"`) }
+  : labels:
+    - source: db.QueryRow(`SELECT 1 WHERE a = "x"`)
+      style: primary
+      start: 11
+      end: 48
+    - source: QueryRow
+      style: secondary
+      start: 14
+      end: 22
+    - source: db.QueryRow
+      style: secondary
+      start: 11
+      end: 22
+    - source: '`SELECT 1 WHERE a = "x"`'
+      style: secondary
+      start: 23
+      end: 47
+    - source: '`SELECT 1 WHERE a = "x"`'
+      style: secondary
+      start: 23
+      end: 47
+  ? |
+    func f() { r.w.ExecContext(ctx, `UPDATE t SET a = "x"`) }
+  : labels:
+    - source: r.w.ExecContext(ctx, `UPDATE t SET a = "x"`)
+      style: primary
+      start: 11
+      end: 55
+    - source: ExecContext
+      style: secondary
+      start: 15
+      end: 26
+    - source: r.w.ExecContext
+      style: secondary
+      start: 11
+      end: 26
+    - source: '`UPDATE t SET a = "x"`'
+      style: secondary
+      start: 32
+      end: 54
+    - source: '`UPDATE t SET a = "x"`'
+      style: secondary
+      start: 32
+      end: 54
+  ? |
+    func f() { rows, _ := tx.Query(`SELECT "a" FROM t`) }
+  : labels:
+    - source: tx.Query(`SELECT "a" FROM t`)
+      style: primary
+      start: 22
+      end: 51
+    - source: Query
+      style: secondary
+      start: 25
+      end: 30
+    - source: tx.Query
+      style: secondary
+      start: 22
+      end: 30
+    - source: '`SELECT "a" FROM t`'
+      style: secondary
+      start: 31
+      end: 50
+    - source: '`SELECT "a" FROM t`'
+      style: secondary
+      start: 31
+      end: 50

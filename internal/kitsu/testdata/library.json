@@ -1,0 +1,942 @@
+{
+ "data": [
+  {
+   "id": "900001",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900001"
+   },
+   "attributes": {
+    "status": "current",
+    "progress": 3,
+    "updatedAt": "2026-01-01T12:00:00.000Z",
+    "reconsuming": false
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900001/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900001/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "1376"
+     }
+    }
+   }
+  },
+  {
+   "id": "900002",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900002"
+   },
+   "attributes": {
+    "status": "planned",
+    "progress": 0,
+    "updatedAt": "2026-01-02T12:00:00.000Z",
+    "reconsuming": false
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900002/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900002/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "3936"
+     }
+    }
+   }
+  },
+  {
+   "id": "900003",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900003"
+   },
+   "attributes": {
+    "status": "completed",
+    "progress": 12,
+    "updatedAt": "2026-01-03T12:00:00.000Z",
+    "reconsuming": false
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900003/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900003/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "5646"
+     }
+    }
+   }
+  },
+  {
+   "id": "900004",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900004"
+   },
+   "attributes": {
+    "status": "on_hold",
+    "progress": 6,
+    "updatedAt": "2026-01-04T12:00:00.000Z",
+    "reconsuming": false
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900004/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900004/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "176"
+     }
+    }
+   }
+  },
+  {
+   "id": "900005",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900005"
+   },
+   "attributes": {
+    "status": "dropped",
+    "progress": 2,
+    "updatedAt": "2026-01-05T12:00:00.000Z",
+    "reconsuming": false
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900005/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900005/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "10788"
+     }
+    }
+   }
+  },
+  {
+   "id": "900006",
+   "type": "libraryEntries",
+   "links": {
+    "self": "https://kitsu.io/api/edge/library-entries/900006"
+   },
+   "attributes": {
+    "status": "current",
+    "progress": 7,
+    "updatedAt": "2026-01-06T12:00:00.000Z",
+    "reconsuming": true
+   },
+   "relationships": {
+    "anime": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/library-entries/900006/relationships/anime",
+      "related": "https://kitsu.io/api/edge/library-entries/900006/anime"
+     },
+     "data": {
+      "type": "anime",
+      "id": "142"
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "1376",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/1376"
+   },
+   "attributes": {
+    "canonicalTitle": "Death Note",
+    "titles": {
+     "en": "Death Note",
+     "en_jp": "Death Note",
+     "en_us": "Death Note",
+     "ja_jp": "デスノート"
+    },
+    "episodeCount": 37,
+    "subtype": "TV",
+    "startDate": "2006-10-04",
+    "status": "finished",
+    "slug": "death-note"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/1376/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/1376/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "3020"
+      },
+      {
+       "type": "mappings",
+       "id": "13268"
+      },
+      {
+       "type": "mappings",
+       "id": "14815"
+      },
+      {
+       "type": "mappings",
+       "id": "57939"
+      },
+      {
+       "type": "mappings",
+       "id": "64268"
+      },
+      {
+       "type": "mappings",
+       "id": "67068"
+      },
+      {
+       "type": "mappings",
+       "id": "71708"
+      },
+      {
+       "type": "mappings",
+       "id": "71709"
+      },
+      {
+       "type": "mappings",
+       "id": "254622"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "3936",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/3936"
+   },
+   "attributes": {
+    "canonicalTitle": "Fullmetal Alchemist: Brotherhood",
+    "titles": {
+     "en": "Fullmetal Alchemist: Brotherhood",
+     "en_jp": "Hagane no Renkinjutsushi: Fullmetal Alchemist",
+     "ja_jp": "鋼の錬金術師 FULLMETAL ALCHEMIST"
+    },
+    "episodeCount": 64,
+    "subtype": "TV",
+    "startDate": "2009-04-05",
+    "status": "finished",
+    "slug": "fullmetal-alchemist-brotherhood"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/3936/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/3936/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "412"
+      },
+      {
+       "type": "mappings",
+       "id": "12438"
+      },
+      {
+       "type": "mappings",
+       "id": "14533"
+      },
+      {
+       "type": "mappings",
+       "id": "58851"
+      },
+      {
+       "type": "mappings",
+       "id": "64484"
+      },
+      {
+       "type": "mappings",
+       "id": "67522"
+      },
+      {
+       "type": "mappings",
+       "id": "76698"
+      },
+      {
+       "type": "mappings",
+       "id": "76699"
+      },
+      {
+       "type": "mappings",
+       "id": "255056"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "5646",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/5646"
+   },
+   "attributes": {
+    "canonicalTitle": "Steins;Gate",
+    "titles": {
+     "en": "Steins;Gate",
+     "en_jp": "Steins;Gate",
+     "en_us": "Steins;Gate",
+     "ja_jp": "STEINS;GATE"
+    },
+    "episodeCount": 24,
+    "subtype": "TV",
+    "startDate": "2011-04-06",
+    "status": "finished",
+    "slug": "steins-gate"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/5646/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/5646/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "1614"
+      },
+      {
+       "type": "mappings",
+       "id": "12807"
+      },
+      {
+       "type": "mappings",
+       "id": "14653"
+      },
+      {
+       "type": "mappings",
+       "id": "59751"
+      },
+      {
+       "type": "mappings",
+       "id": "64493"
+      },
+      {
+       "type": "mappings",
+       "id": "67253"
+      },
+      {
+       "type": "mappings",
+       "id": "80019"
+      },
+      {
+       "type": "mappings",
+       "id": "80020"
+      },
+      {
+       "type": "mappings",
+       "id": "254651"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "176",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/176"
+   },
+   "attributes": {
+    "canonicalTitle": "Spirited Away",
+    "titles": {
+     "en": "Spirited Away",
+     "en_jp": "Sen to Chihiro no Kamikakushi",
+     "ja_jp": "千と千尋の神隠し"
+    },
+    "episodeCount": 1,
+    "subtype": "movie",
+    "startDate": "2001-07-20",
+    "status": "finished",
+    "slug": "spirited-away"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/176/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/176/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "5652"
+      },
+      {
+       "type": "mappings",
+       "id": "54909"
+      },
+      {
+       "type": "mappings",
+       "id": "68832"
+      },
+      {
+       "type": "mappings",
+       "id": "255435"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "10788",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/10788"
+   },
+   "attributes": {
+    "canonicalTitle": "Steins;Gate 0",
+    "titles": {
+     "en": "Steins;Gate 0",
+     "en_jp": "Steins;Gate 0",
+     "ja_jp": "シュタインズ・ゲート ゼロ"
+    },
+    "episodeCount": 23,
+    "subtype": "TV",
+    "startDate": "2018-04-12",
+    "status": "finished",
+    "slug": "steins-gate-0"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/10788/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/10788/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "3614"
+      },
+      {
+       "type": "mappings",
+       "id": "61427"
+      },
+      {
+       "type": "mappings",
+       "id": "88617"
+      },
+      {
+       "type": "mappings",
+       "id": "90791"
+      },
+      {
+       "type": "mappings",
+       "id": "254858"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "142",
+   "type": "anime",
+   "links": {
+    "self": "https://kitsu.io/api/edge/anime/142"
+   },
+   "attributes": {
+    "canonicalTitle": "Princess Mononoke",
+    "titles": {
+     "en": "Princess Mononoke",
+     "en_jp": "Mononoke Hime",
+     "ja_jp": "もののけ姫"
+    },
+    "episodeCount": 1,
+    "subtype": "movie",
+    "startDate": "1997-07-12",
+    "status": "finished",
+    "slug": "princess-mononoke"
+   },
+   "relationships": {
+    "mappings": {
+     "links": {
+      "self": "https://kitsu.io/api/edge/anime/142/relationships/mappings",
+      "related": "https://kitsu.io/api/edge/anime/142/mappings"
+     },
+     "data": [
+      {
+       "type": "mappings",
+       "id": "167"
+      },
+      {
+       "type": "mappings",
+       "id": "59322"
+      },
+      {
+       "type": "mappings",
+       "id": "68741"
+      },
+      {
+       "type": "mappings",
+       "id": "255311"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "3020",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/3020"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "1535"
+   }
+  },
+  {
+   "id": "13268",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/13268"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/series",
+    "externalId": "79481"
+   }
+  },
+  {
+   "id": "14815",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/14815"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/season",
+    "externalId": "16564"
+   }
+  },
+  {
+   "id": "57939",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/57939"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "4563"
+   }
+  },
+  {
+   "id": "64268",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/64268"
+   },
+   "attributes": {
+    "externalSite": "thetvdb",
+    "externalId": "79481/1"
+   }
+  },
+  {
+   "id": "67068",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/67068"
+   },
+   "attributes": {
+    "externalSite": "hulu",
+    "externalId": "10346"
+   }
+  },
+  {
+   "id": "71708",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/71708"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "cGIhEuEeDo"
+   }
+  },
+  {
+   "id": "71709",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/71709"
+   },
+   "attributes": {
+    "externalSite": "trakt",
+    "externalId": "13855"
+   }
+  },
+  {
+   "id": "254622",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/254622"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "1535"
+   }
+  },
+  {
+   "id": "412",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/412"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "5114"
+   }
+  },
+  {
+   "id": "12438",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/12438"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/series",
+    "externalId": "85249"
+   }
+  },
+  {
+   "id": "14533",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/14533"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/season",
+    "externalId": "41193"
+   }
+  },
+  {
+   "id": "58851",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/58851"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "6107"
+   }
+  },
+  {
+   "id": "64484",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/64484"
+   },
+   "attributes": {
+    "externalSite": "thetvdb",
+    "externalId": "85249/1"
+   }
+  },
+  {
+   "id": "67522",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/67522"
+   },
+   "attributes": {
+    "externalSite": "hulu",
+    "externalId": "50001086"
+   }
+  },
+  {
+   "id": "76698",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/76698"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "QDeIjqTmEN"
+   }
+  },
+  {
+   "id": "76699",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/76699"
+   },
+   "attributes": {
+    "externalSite": "trakt",
+    "externalId": "31771"
+   }
+  },
+  {
+   "id": "255056",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/255056"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "5114"
+   }
+  },
+  {
+   "id": "1614",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/1614"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "9253"
+   }
+  },
+  {
+   "id": "12807",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/12807"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/series",
+    "externalId": "244061"
+   }
+  },
+  {
+   "id": "14653",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/14653"
+   },
+   "attributes": {
+    "externalSite": "thetvdb/season",
+    "externalId": "453391"
+   }
+  },
+  {
+   "id": "59751",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/59751"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "7729"
+   }
+  },
+  {
+   "id": "64493",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/64493"
+   },
+   "attributes": {
+    "externalSite": "thetvdb",
+    "externalId": "244061/1"
+   }
+  },
+  {
+   "id": "67253",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/67253"
+   },
+   "attributes": {
+    "externalSite": "hulu",
+    "externalId": "50008853"
+   }
+  },
+  {
+   "id": "80019",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/80019"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "fact7keIGB"
+   }
+  },
+  {
+   "id": "80020",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/80020"
+   },
+   "attributes": {
+    "externalSite": "trakt",
+    "externalId": "42285"
+   }
+  },
+  {
+   "id": "254651",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/254651"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "9253"
+   }
+  },
+  {
+   "id": "5652",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/5652"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "199"
+   }
+  },
+  {
+   "id": "54909",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/54909"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "112"
+   }
+  },
+  {
+   "id": "68832",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/68832"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "crlrspOA76"
+   }
+  },
+  {
+   "id": "255435",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/255435"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "199"
+   }
+  },
+  {
+   "id": "3614",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/3614"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "30484"
+   }
+  },
+  {
+   "id": "61427",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/61427"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "11167"
+   }
+  },
+  {
+   "id": "88617",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/88617"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "HCTxI8WYHw"
+   }
+  },
+  {
+   "id": "90791",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/90791"
+   },
+   "attributes": {
+    "externalSite": "thetvdb",
+    "externalId": "339268/1"
+   }
+  },
+  {
+   "id": "254858",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/254858"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "21127"
+   }
+  },
+  {
+   "id": "167",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/167"
+   },
+   "attributes": {
+    "externalSite": "myanimelist/anime",
+    "externalId": "164"
+   }
+  },
+  {
+   "id": "59322",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/59322"
+   },
+   "attributes": {
+    "externalSite": "anidb",
+    "externalId": "7"
+   }
+  },
+  {
+   "id": "68741",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/68741"
+   },
+   "attributes": {
+    "externalSite": "aozora",
+    "externalId": "KtpFp4uHXX"
+   }
+  },
+  {
+   "id": "255311",
+   "type": "mappings",
+   "links": {
+    "self": "https://kitsu.io/api/edge/mappings/255311"
+   },
+   "attributes": {
+    "externalSite": "anilist/anime",
+    "externalId": "164"
+   }
+  }
+ ],
+ "meta": {
+  "count": 6
+ },
+ "links": {}
+}

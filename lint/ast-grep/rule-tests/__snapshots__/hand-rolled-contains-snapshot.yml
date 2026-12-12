@@ -1,0 +1,9 @@
+id: hand-rolled-contains
+snapshots:
+  ? |
+    func f() bool { for _, x := range s { if x == v { return true } }; return false }
+  : labels:
+    - source: for _, x := range s { if x == v { return true } }
+      style: primary
+      start: 16
+      end: 65

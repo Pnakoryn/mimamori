@@ -1,0 +1,19 @@
+id: sqlite-double-quotes
+language: go
+severity: error
+message: SQL string literals use single quotes ('admin'); double quotes are identifiers in SQLite.
+note: A raw string passed to Exec/Query/QueryRow (and the Context variants) contains a double quote.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: selector_expression
+        has:
+          field: field
+          regex: ^(Exec|Query|QueryRow)(Context)?$
+    - has:
+        field: arguments
+        has:
+          kind: raw_string_literal
+          regex: '"'

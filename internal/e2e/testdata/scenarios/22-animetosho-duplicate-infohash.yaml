@@ -1,0 +1,51 @@
+name: a release both sources list is one candidate, and nyaa's copy wins
+description: >
+  Episodes 11 and 12 are missing. A feeds run finds 11 on nyaa. When nyaa then fails, the
+  backfill goes to AnimeTosho, which lists 11 again (same infohash) and 12. Episode 11 stays
+  the nyaa release (one candidate, not two downloads); only 12 comes from AnimeTosho.
+  When nyaa answers a backfill query, AnimeTosho is not asked at all.
+config:
+  groups: [SubsPlease]
+  animetosho: true
+anilist:
+  - {id: 130003, progress: 10}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 11 (1080p) [ABCD1234].mkv", hash: "1111111111111111111111111111111111111111"}
+tosho:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD5678].mkv", hash: "2222222222222222222222222222222222222222"}
+  - {title: "[SubsPlease] Bocchi the Rock! - 11 (1080p) [ABCD1234].mkv", hash: "1111111111111111111111111111111111111111"}
+steps:
+  - name: nyaa answers, AnimeTosho is not asked
+    dry_run: true
+    expect:
+      picks:
+        - {series: 130003, episodes: "11", source: nyaa}
+      tosho_queries: 0
+  - name: nyaa blocked, the duplicate stays nyaa's
+    kind: backfill
+    dry_run: true
+    advance: 7h
+    nyaa_blocked: true
+    expect:
+      picks:
+        - {series: 130003, episodes: "11", release: "- 11 (", source: nyaa}
+        - {series: 130003, episodes: "12", release: "- 12 (", source: animetosho, reason: "source: animetosho (fallback"}
+      queries: 2
+      tosho_queries: 1
+  - name: the real run adds each torrent once
+    advance: 7h
+    nyaa_blocked: true
+    expect:
+      dispatch: {added: 2}
+      qbit_adds: ["- 11 (", "- 12 ("]

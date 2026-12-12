@@ -1,0 +1,28 @@
+id: ui-template-inline-style
+snapshots:
+  '<div style="font-size: 12px">{{.X}}</div>':
+    labels:
+    - source: 'style="font-size: 12px"'
+      style: primary
+      start: 5
+      end: 28
+    - source: style
+      style: secondary
+      start: 5
+      end: 10
+  '<p style="color: #ff0000">x</p>':
+    labels:
+    - source: 'style="color: #ff0000"'
+      style: primary
+      start: 3
+      end: 25
+    - source: style
+      style: secondary
+      start: 3
+      end: 8
+  '<style>.a { color: red; }</style>':
+    labels:
+    - source: '<style>.a { color: red; }</style>'
+      style: primary
+      start: 0
+      end: 33

@@ -1,0 +1,59 @@
+name: a renamed or moved file is followed by its episode and not marked removed
+description: >
+  The user renames episode 3, moves episode 4 into a "Season 1" folder, and a hardlink
+  organise adds a second name for episode 5 before the original is removed. The files keep
+  their episodes: nothing is marked removed, nothing becomes wanted and the history of those
+  episodes gets no new transition.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 3}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 03 (1080p) [ABCD0003].mkv"}
+steps:
+  - name: scanned
+    expect:
+      ledger: {130003: {on_disk: "1-12"}}
+  - name: renamed and moved
+    advance: 1h
+    del_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+    add_library:
+      - "Bocchi the Rock!/Bocchi the Rock! - S01E03 [1080p].mkv"
+      - "Bocchi the Rock!/Season 1/Bocchi the Rock! - 04.mkv"
+    expect:
+      errors: []
+      inventory: {130003: "1-12"}
+      episodes_wanted: 0
+      picks: []
+      qbit_adds: []
+      ledger: {130003: {on_disk: "1-12"}}
+  - name: organised copy first, original removed later
+    advance: 1h
+    add_library:
+      - "Bocchi the Rock!/Bocchi the Rock! - S01E05 [1080p].mkv"
+    expect:
+      ledger: {130003: {on_disk: "1-12"}}
+  - name: original removed
+    advance: 1h
+    del_library:
+      - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+    expect:
+      errors: []
+      inventory: {130003: "1-12"}
+      episodes_wanted: 0
+      ledger: {130003: {on_disk: "1-12"}}

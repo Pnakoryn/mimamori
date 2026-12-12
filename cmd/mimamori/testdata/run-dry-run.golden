@@ -1,0 +1,77 @@
+Plan at 2026-10-19T12:00:00Z: 11 picks, 0 series with unresolved episodes, 3 of 20 queries
+
+Picks
+  SERIES             EPISODES  KIND    RELEASE
+  Bocchi the Rock!   6         single  [SubsPlease] Bocchi the Rock! - 06 (1080p) [00001950].mkv
+  Bocchi the Rock!   7         single  [SubsPlease] Bocchi the Rock! - 07 (1080p) [00001D88].mkv
+  Bocchi the Rock!   8         single  [SubsPlease] Bocchi the Rock! - 08 (1080p) [000021C0].mkv
+  Bocchi the Rock!   9         single  [SubsPlease] Bocchi the Rock! - 09 (1080p) [000025F8].mkv
+  Bocchi the Rock!   10        single  [SubsPlease] Bocchi the Rock! - 10 (1080p) [00002A30].mkv
+  Bocchi the Rock!   11        single  [SubsPlease] Bocchi the Rock! - 11 (1080p) [00002E68].mkv
+  Bocchi the Rock!   12        single  [SubsPlease] Bocchi the Rock! - 12 (1080p) [000032A0].mkv
+  Sousou no Frieren  1         single  [SubsPlease] Sousou no Frieren - 01 (1080p) [00000007].mkv
+  Sousou no Frieren  2         single  [SubsPlease] Sousou no Frieren - 02 (1080p) [0000000E].mkv
+  Sousou no Frieren  3         single  [SubsPlease] Sousou no Frieren - 03 (1080p) [00000015].mkv
+  Sousou no Frieren  4         single  [SubsPlease] Sousou no Frieren - 04 (1080p) [0000001C].mkv
+  [SubsPlease] Bocchi the Rock! - 06 (1080p) [00001950].mkv (53d2032f3df86816163c3adacb15407e6e2ff9f9):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 6
+  [SubsPlease] Bocchi the Rock! - 07 (1080p) [00001D88].mkv (1d879cdcf9ee002dd06884fda557c752e7983823):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 7
+  [SubsPlease] Bocchi the Rock! - 08 (1080p) [000021C0].mkv (d53e57654064529d99490bc425ac249497c72cff):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 8
+  [SubsPlease] Bocchi the Rock! - 09 (1080p) [000025F8].mkv (1828c7adef5bf559bcd3b492b502a5f16ee690c5):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 9
+  [SubsPlease] Bocchi the Rock! - 10 (1080p) [00002A30].mkv (eb7e9a1f7ace52aa58fd73edb6c78faf486a85ed):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 10
+  [SubsPlease] Bocchi the Rock! - 11 (1080p) [00002E68].mkv (29eb279b2ef4a62f344ab546f29be37f014252f3):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 11
+  [SubsPlease] Bocchi the Rock! - 12 (1080p) [000032A0].mkv (78ea0104b41e67d7ee20914a598ec3cb9dff1fc5):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 12
+  [SubsPlease] Sousou no Frieren - 01 (1080p) [00000007].mkv (3937149154916bf68fdaa9a50d43f49e47c4922c):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 1
+  [SubsPlease] Sousou no Frieren - 02 (1080p) [0000000E].mkv (06ce871d184a03c042349245df7b7f1223758b2e):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 2
+  [SubsPlease] Sousou no Frieren - 03 (1080p) [00000015].mkv (11e34b07f887425d1adbd0e03f81fc2c38181f36):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 3
+  [SubsPlease] Sousou no Frieren - 04 (1080p) [0000001C].mkv (95d595fc656a1e613bdabc7e0f9f170c155eb939):
+    - ranked 1st of 1
+    - source: subsplease (airing feed, preferred over nyaa)
+    - picked: best release of episode 4
+
+Queries
+  airing @subsplease  latest feed  16 results
+  feed                u=Erai-raws  1 results
+  category            c=1_2        17 results
+
+Dispatch
+would add: [SubsPlease] Bocchi the Rock! - 06 (1080p) [00001950].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 07 (1080p) [00001D88].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 08 (1080p) [000021C0].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 09 (1080p) [000025F8].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 10 (1080p) [00002A30].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 11 (1080p) [00002E68].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Bocchi the Rock! - 12 (1080p) [000032A0].mkv [Bocchi the Rock!] -> <root>/Bocchi the Rock!
+would add: [SubsPlease] Sousou no Frieren - 01 (1080p) [00000007].mkv [Sousou no Frieren] -> <root>/Sousou no Frieren
+would add: [SubsPlease] Sousou no Frieren - 02 (1080p) [0000000E].mkv [Sousou no Frieren] -> <root>/Sousou no Frieren
+would add: [SubsPlease] Sousou no Frieren - 03 (1080p) [00000015].mkv [Sousou no Frieren] -> <root>/Sousou no Frieren
+would add: [SubsPlease] Sousou no Frieren - 04 (1080p) [0000001C].mkv [Sousou no Frieren] -> <root>/Sousou no Frieren

@@ -1,0 +1,19 @@
+{
+  "folders": {
+    "Bocchi the Rock!": 130003,
+    "Some Show Nobody Tracks": null
+  },
+  "present": {
+    "130003": "1",
+    "154587": "3"
+  },
+  "unknown": [
+    "Bocchi the Rock!/Bocchi the Rock! - 99.mkv",
+    "Bocchi the Rock!/Bocchi the Rock! - Kessoku Band Talk.mkv",
+    "Some Show Nobody Tracks/Some Show Nobody Tracks - 01.mkv",
+    "random video.mkv"
+  ],
+  "ignored": [
+    "Bocchi the Rock!/NCED1.mkv"
+  ]
+}

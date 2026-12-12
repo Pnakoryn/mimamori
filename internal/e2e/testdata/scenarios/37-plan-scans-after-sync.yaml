@@ -1,0 +1,45 @@
+name: a fresh catalog is scanned without a manual scan
+description: >
+  A fresh install syncs AniList and previews the plan. The library already holds Bocchi the
+  Rock! complete, but nothing was ever scanned. The plan must scan it itself, so no episode
+  looks missing. A later sync that adds a
+  series rescans right away, so the new series' files are placed before any plan or feed run.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 0}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 12 (1080p).mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 01 (1080p).mkv"
+  - "Sousou no Frieren/[SubsPlease] Sousou no Frieren - 02 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+steps:
+  - name: plan on a fresh catalog, no manual scan
+    kind: plan
+    no_scan: true
+    expect:
+      steps: {scan: ok, wanted: ok}
+      inventory: {130003: "1-12"}
+      episodes_wanted: 0
+      picks: []
+  - name: a sync adding a series rescans
+    kind: sync
+    advance: 1h
+    set_anilist:
+      - {id: 130003, progress: 0}
+      - {id: 154587, progress: 0, airing: FINISHED, episodes: 2}
+    expect:
+      steps: {sync: ok, scan: ok}
+      inventory: {130003: "1-12", 154587: "1-2"}

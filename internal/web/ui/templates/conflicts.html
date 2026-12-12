@@ -1,0 +1,22 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
+<h1>Other ID conflicts <span class="count">{{len .Data}}</span></h1>
+<div id="other-conflicts">
+  <p class="muted small">The sources disagree about these entries, but planning goes on for both series.</p>
+  {{if .Data}}
+  <ul class="plain">
+    {{range .Data}}
+    <li><a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a>{{if .OtherTitle}} and <a href="/series/{{.OtherSeriesID}}">{{.OtherTitle}}</a>{{end}}
+      <span class="muted">— {{.Detail}}</span>
+      {{if .Mergeable}}<details class="danger"><summary>Merge into {{.SeriesTitle}}</summary>
+        <form method="post" action="/conflicts/{{.ID}}/merge" class="inline-form">{{template "csrf" $.CSRF}}<input type="hidden" name="into" value="{{.SeriesID}}">
+          <span>Moves everything of {{if .OtherTitle}}{{.OtherTitle}}{{else}}the other series{{end}} into {{.SeriesTitle}} and deletes the other series. This cannot be undone. "Keep apart" leaves both as they are.</span>
+          <button class="danger" type="submit">Merge and delete {{if .OtherTitle}}{{.OtherTitle}}{{else}}the other series{{end}}</button></form></details>{{end}}
+      <form method="post" action="/conflicts/{{.ID}}/dismiss" class="inline">{{template "csrf" $.CSRF}}<input type="hidden" name="back" value="/diagnostics/conflicts"><button type="submit">{{if .Mergeable}}Keep apart{{else}}Dismiss{{end}}</button></form></li>
+    {{end}}
+  </ul>
+  {{else}}{{template "emptyhelp" (list "None." "Entries show up here when two sources give one show different IDs." "" "")}}{{end}}
+</div>
+{{end}}
+{{template "base" .}}

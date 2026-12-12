@@ -1,0 +1,10 @@
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: warning
+ignorecase: false
+swap:
+  Qbittorrent: qBittorrent
+  QBittorrent: qBittorrent
+  Anilist: AniList
+  ANILIST: AniList
+  Qbit: qBittorrent

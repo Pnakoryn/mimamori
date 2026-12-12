@@ -1,0 +1,13 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<p class="crumb">{{if .RunID}}<a href="/runs/{{.RunID}}">{{icon "left"}}Run #{{.RunID}}</a>{{else if .SeriesID}}<a href="/series/{{.SeriesID}}">{{icon "left"}}{{or .SeriesTitle "Series"}}</a>{{else}}<a href="/runs">{{icon "left"}}Runs</a>{{end}}</p>
+<h1>Why was this picked or skipped?</h1>
+<p class="muted">Why each release was picked or skipped, newest run first. The log keeps 2 days.
+  {{if or .SeriesID .RunID}}Searching {{if .SeriesID}}{{or .SeriesTitle (printf "series %d" .SeriesID)}}{{end}}{{if and .SeriesID .RunID}} in {{end}}{{if .RunID}}run #{{.RunID}}{{end}}; <a href="/decisions">search every series and run</a>.{{end}}</p>
+<section class="panel">
+  {{template "decisionsearch" .}}
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

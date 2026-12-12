@@ -1,0 +1,61 @@
+name: a stalled download is removed and another release is picked
+description: >
+  SPY x FAMILY episode 12 is missing. The 1080p release is added (the first add locks the series to its group, so the next release must come from the same group); it then makes
+  no progress. Inside the stall timeout (6 h) nothing happens; afterwards Track removes the
+  torrent with its files and marks the row removed (so the episode is wanted again), and
+  the same run picks the next candidate instead of the archived info hash.
+config:
+  groups: [SubsPlease, Erai-raws]
+  stall_timeout: 6h
+anilist:
+  - {id: 140960, progress: 11}
+library:
+  - "SPYxFAMILY/SPYxFAMILY - 01.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 02.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 03.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 04.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 05.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 06.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 07.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 08.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 09.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 10.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 11.mkv"
+feeds:
+  - {title: "[SubsPlease] SPY x FAMILY - 12 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] SPY x FAMILY - 12 (720p) [EFGH5678].mkv"}
+steps:
+  - name: preferred group is added
+    expect:
+      picks:
+        - {series: 140960, episodes: "12", release: "[SubsPlease]"}
+      qbit_adds: ["[SubsPlease] SPY x FAMILY - 12"]
+      downloads:
+        - {release: "[SubsPlease] SPY x FAMILY - 12", state: queued, series: 140960}
+  - name: no progress, the stall timer starts
+    advance: 1h
+    set_qbit:
+      - {release: "[SubsPlease] SPY x FAMILY - 12", state: stalledDL, seeds: 0}
+    expect:
+      track: {}
+      picks: []
+      qbit_removes: 0
+      downloads:
+        - {release: "[SubsPlease] SPY x FAMILY - 12", state: stalled}
+  - name: inside the timeout nothing happens
+    advance: 4h
+    expect:
+      track: {}
+      picks: []
+      qbit_removes: 0
+  - name: after the timeout the torrent is removed and the next release is picked
+    advance: 2h
+    expect:
+      track: {stalled: 1}
+      qbit_removes: 1
+      picks:
+        - {series: 140960, episodes: "12", release: "[SubsPlease] SPY x FAMILY - 12 (720p)"}
+      qbit_adds: ["[SubsPlease] SPY x FAMILY - 12 (720p)"]
+      downloads:
+        - {release: "[SubsPlease] SPY x FAMILY - 12", state: removed, error: "stalled"}
+        - {release: "[SubsPlease] SPY x FAMILY - 12 (720p)", state: queued}

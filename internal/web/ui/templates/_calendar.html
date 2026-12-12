@@ -1,0 +1,26 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The calendar's month view (the page and /styleguide): the weeks from the Monday on or before the 1st to the Sunday
+     on or after the last day as seven joined columns, a day's heading the link to its week, at most .MonthLimit compact
+     slots a day and "N more"; the legend says the state words the compact slots show only as icons. Up to 40rem the
+     agenda list of the week. Argument: a calendarData. */}}
+{{define "calmonth"}}
+<div class="month-box">
+  <div class="month-head" aria-hidden="true">{{range .Weekdays}}<span>{{.}}</span>{{end}}</div>
+  <ol class="month" aria-labelledby="week-title">
+    {{range $day := .Days}}{{$date := .Date.Format "2006-01-02"}}{{$shown := .Shown $.MonthLimit}}
+    <li class="month-day{{if .Out}} out{{end}}{{if .Past}} past{{end}}{{if not .Entries}} empty{{end}}" id="day-{{$date}}"{{if .Today}} aria-current="date"{{end}}>
+      <h3><a href="/calendar?week={{$date}}#day-{{$date}}"><span class="sr-only">{{.Date.Format "Monday"}} </span>{{.Date.Format "2"}}<span class="sr-only"> {{.Date.Format "January"}}</span></a>{{if .Today}} <span class="guide-today">today</span>{{end}}</h3>
+      <div class="guide-slots">
+        {{range $shown}}{{template "slotcompact" .}}{{end}}
+        {{if not .Entries}}<span class="sr-only">Nothing airs{{if .Today}} today{{end}}</span>{{end}}
+        {{with .More $.MonthLimit}}<a class="small" href="/calendar?week={{$date}}#day-{{$date}}">{{.}} more</a>{{end}}
+      </div>
+    </li>
+    {{end}}
+  </ol>
+</div>
+<ul class="legend month-legend small" aria-label="States">
+  {{range .Legend}}<li><span class="legend-key slot {{.Kind}}" aria-hidden="true">{{with .Kind}}{{icon (stateIcon .)}}{{end}}</span>{{.Label}}</li>
+  {{end}}
+</ul>
+{{end}}

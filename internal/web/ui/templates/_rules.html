@@ -1,0 +1,23 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* condrow is a condition row of the rule editor (a condRow): the field select shows the
+     fields in words grouped by subject, the submitted values stay the matcher's names. */}}
+{{define "condrow"}}
+<tr>
+  <td data-label="Field">
+    <select name="cond_field" aria-label="Field">
+      <option value=""></option>
+      {{$f := .Field}}
+      {{range .Groups}}<optgroup label="{{.Label}}">
+        {{range .Fields}}<option value="{{.Value}}" data-ops="{{.Ops}}"{{if eq .Value $f}} selected{{end}}>{{.Label}}</option>{{end}}
+      </optgroup>{{end}}
+    </select>
+  </td>
+  <td data-label="Test">
+    <select name="cond_op" aria-label="Test" data-all-ops="{{.AllOps}}" data-op-labels="{{.OpLabels}}">
+      {{$o := .Op}}
+      {{range .Ops}}<option value="{{.Value}}"{{if eq .Value $o}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </td>
+  <td data-label="Value"><input name="cond_value" value="{{.Value}}" aria-label="Value"></td>
+</tr>
+{{end}}

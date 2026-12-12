@@ -1,0 +1,78 @@
+id: ui-template-literal
+snapshots:
+  <circle fill="red"/>:
+    labels:
+    - source: fill="red"
+      style: primary
+      start: 8
+      end: 18
+    - source: fill
+      style: secondary
+      start: 8
+      end: 12
+    - source: red
+      style: secondary
+      start: 14
+      end: 17
+  <path stroke="rgb(255 0 0)"/>:
+    labels:
+    - source: stroke="rgb(255 0 0)"
+      style: primary
+      start: 6
+      end: 27
+    - source: stroke
+      style: secondary
+      start: 6
+      end: 12
+    - source: rgb(255 0 0)
+      style: secondary
+      start: 14
+      end: 26
+  <rect fill="#ff7a1a"/>:
+    labels:
+    - source: fill="#ff7a1a"
+      style: primary
+      start: 6
+      end: 20
+    - source: fill
+      style: secondary
+      start: 6
+      end: 10
+    - source: '#ff7a1a'
+      style: secondary
+      start: 12
+      end: 19
+  <stop stop-color="#000"/>:
+    labels:
+    - source: stop-color="#000"
+      style: primary
+      start: 6
+      end: 23
+    - source: stop-color
+      style: secondary
+      start: 6
+      end: 16
+    - source: '#000'
+      style: secondary
+      start: 18
+      end: 22
+  <text font-family="Inter">x</text>:
+    labels:
+    - source: font-family="Inter"
+      style: primary
+      start: 6
+      end: 25
+    - source: font-family
+      style: secondary
+      start: 6
+      end: 17
+  <text font-size="12">x</text>:
+    labels:
+    - source: font-size="12"
+      style: primary
+      start: 6
+      end: 20
+    - source: font-size
+      style: secondary
+      start: 6
+      end: 15

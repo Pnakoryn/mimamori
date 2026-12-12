@@ -1,0 +1,61 @@
+name: two entries that claim the same show are held until the user merges them
+description: >
+  Bocchi the Rock! is on the AniList list. The MyAnimeList list has its entry (47917) and a
+  second entry (99999) that says it is AniList 130003 as well. 99999 cannot join the series,
+  which is MyAnimeList 47917 already, so it becomes a series of its own, and the conflict
+  holds both: nothing of either is planned, so nothing is downloaded twice. The user
+  merges them; from then on the episodes are picked once, and later syncs report nothing.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 5}
+mal:
+  - {id: 47917, progress: 5}
+  - {id: 99999, progress: 5, anilist: 130003}
+library:
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+steps:
+  - name: the conflict holds both series
+    expect:
+      steps: {sync: ok, dispatch: ok}
+      series_count: 2
+      conflicts: 1
+      external_ids:
+        130003: "anilist:130003 mal:47917"
+        1000000000: "mal:99999"
+      attention:
+        130003: "ID conflict"
+        1000000000: "ID conflict"
+      picks: []
+      qbit_adds: []
+  - name: merged, picked once
+    advance: 1h
+    resolve_conflicts: merge
+    expect:
+      series_count: 1
+      conflicts: 0
+      external_ids: {130003: "anilist:130003 mal:47917 mal:99999"}
+      attention: {}
+      picks:
+        - {series: 130003, episodes: "6", release: "- 06 (1080p)"}
+        - {series: 130003, episodes: "7", release: "- 07 (1080p)"}
+        - {series: 130003, episodes: "8", release: "- 08 (1080p)"}
+        - {series: 130003, episodes: "9", release: "- 09 (1080p)"}
+        - {series: 130003, episodes: "10", release: "- 10 (1080p)"}
+        - {series: 130003, episodes: "11", release: "- 11 (1080p)"}
+        - {series: 130003, episodes: "12", release: "- 12 (1080p)"}
+      qbit_adds: ["- 06 (", "- 07 (", "- 08 (", "- 09 (", "- 10 (", "- 11 (", "- 12 ("]
+  - name: later syncs report nothing and add nothing
+    advance: 1h
+    expect:
+      series_count: 1
+      conflicts: 0
+      attention: {}
+      picks: []
+      qbit_adds: []

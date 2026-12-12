@@ -1,0 +1,27 @@
+name: library layout seasons
+description: >
+  Season subfolders ("Season 2", "S03") map to different AniList entries although the
+  file names do not state the season; a "Season 4" the catalog does not have stays
+  unknown. Nothing is on nyaa, so every missing episode ends up unresolved.
+  The tree is the fixture of internal/library/testdata/layouts/seasons.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 21507, progress: 0}
+  - {id: 101338, progress: 0}
+  - {id: 101348, progress: 0}
+  - {id: 136430, progress: 0}
+  - {id: 140439, progress: 0}
+library_from: internal/library/testdata/layouts/seasons/library
+steps:
+  - dry_run: true
+    expect:
+      steps: {scan: ok, plan: ok}
+      inventory:
+        21507: "1-12"
+        101338: "1-13"
+        136430: "1-3"
+        140439: "1-12"
+      unknown:
+        - "Mob Psycho 100/Season 4/Mob Psycho 100 - 01.mkv"
+      picks: []

@@ -1,0 +1,59 @@
+name: AnimeTosho picks up when nyaa is down or blocked
+description: >
+  Episode 12 is missing and only AnimeTosho knows it. With both sources failing the run reports
+  both errors and picks nothing (and keeps no backoff: an interrupted search proves nothing).
+  With nyaa blocked or down, the feeds are skipped, the backfill query goes to AnimeTosho, the
+  pick is recorded as coming from it and its request counts as a query. With the fallback
+  disabled (the default) the same outage picks nothing.
+config:
+  groups: [SubsPlease]
+  animetosho: true
+anilist:
+  - {id: 130003, progress: 11}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv", hash: "1111111111111111111111111111111111111111"}
+tosho:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv", hash: "1111111111111111111111111111111111111111"}
+steps:
+  - name: both sources failing
+    dry_run: true
+    nyaa_blocked: true
+    tosho_down: true
+    expect:
+      picks: []
+      queries: 2
+      tosho_queries: 1
+      unresolved:
+        - {series: 130003, episodes: "12", reason: "source failed"}
+      errors: ["blocked", "503"]
+  - name: nyaa blocked, AnimeTosho answers
+    dry_run: true
+    nyaa_blocked: true
+    expect:
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 (", source: animetosho, reason: "fallback: nyaa failed"}
+      # one request to nyaa (blocked), one to AnimeTosho
+      queries: 2
+      tosho_queries: 1
+      errors: ["blocked"]
+  - name: nyaa down, a real run adds the stored AnimeTosho release by its hash
+    nyaa_down: true
+    expect:
+      picks:
+        - {series: 130003, episodes: "12", source: animetosho, reason: "stored by an earlier run"}
+      dispatch: {added: 1}
+      qbit_adds: ["Bocchi the Rock! - 12"]
+      # the release is known from the previous step: no request to AnimeTosho
+      tosho_queries: 0

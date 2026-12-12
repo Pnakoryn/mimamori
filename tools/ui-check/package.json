@@ -1,0 +1,16 @@
+{
+  "name": "mimamori-ui-check",
+  "private": true,
+  "description": "make ui-check: browser checks of every page of the dev instance (docs/UI.md, Checks). Never part of the binary.",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "playwright": "1.65.1"
+  },
+  "overrides": {
+    "playwright-core": "1.65.1"
+  }
+}

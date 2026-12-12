@@ -1,0 +1,68 @@
+name: service outages degrade a run without breaking it or adding duplicates
+description: >
+  The same missing episode through four outages. AniList down: the sync degrades and the
+  stored catalog is used. nyaa down: the plan reports the source error, and releases stored by
+  earlier runs are still candidates. qBittorrent down: a real run stops at the wanted step (it cannot know what is in
+  flight, so it adds nothing), a dry run never contacts it.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 11}
+library:
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 06 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 07 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 08 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 09 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 10 (1080p).mkv"
+  - "Bocchi the Rock!/[SubsPlease] Bocchi the Rock! - 11 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - 12 (1080p) [ABCD1234].mkv"}
+steps:
+  - name: dry run, all services up
+    dry_run: true
+    expect:
+      steps: {sync: ok, plan: ok}
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 ("}
+  - name: AniList down
+    dry_run: true
+    anilist_down: true
+    expect:
+      steps: {sync: degraded, plan: ok, dispatch: ok}
+      errors: ["anilist: HTTP 502"]
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 ("}
+  - name: nyaa down
+    dry_run: true
+    nyaa_down: true
+    expect:
+      steps: {sync: ok, plan: ok}
+      # The releases stored by the earlier runs are still candidates.
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 ("}
+      queries: 1
+      errors: ["503"]
+  - name: qBittorrent down stops a real run before anything is added
+    qbit_down: true
+    expect:
+      steps: {wanted: failed}
+      run_error: "wanted"
+      picks: []
+      downloads:
+        - {release: "Bocchi the Rock! - 12", state: none}
+  - name: qBittorrent down does not matter in a dry run
+    dry_run: true
+    qbit_down: true
+    expect:
+      qbit_requests: 0
+      picks:
+        - {series: 130003, episodes: "12", release: "- 12 ("}
+  - name: everything back up
+    expect:
+      dispatch: {added: 1}
+      qbit_adds: ["Bocchi the Rock! - 12"]

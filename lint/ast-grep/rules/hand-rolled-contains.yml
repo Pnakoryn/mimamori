@@ -1,0 +1,11 @@
+id: hand-rolled-contains
+language: go
+severity: error
+message: This loop re-implements slices.Contains; use the standard library.
+rule:
+  pattern: |
+    for _, $X := range $S {
+    	if $X == $V {
+    		return true
+    	}
+    }

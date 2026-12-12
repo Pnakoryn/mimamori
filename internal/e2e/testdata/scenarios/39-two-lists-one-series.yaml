@@ -1,0 +1,57 @@
+name: the same show on two lists is one series and is downloaded once
+description: >
+  Bocchi the Rock! is on the AniList list (AniList 130003) and on a MyAnimeList list
+  (MyAnimeList 47917), which gives no media and no AniList ID. The offline mapping database
+  puts both entries on one series: one series, its episodes 6-12 picked once, and the
+  second run adds nothing. When the MyAnimeList list is down the sync fails as a whole and
+  changes nothing: the series stays monitored and nothing is planned twice.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 130003, progress: 5}
+mal:
+  - {id: 47917, progress: 5}
+library:
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 01 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 02 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 03 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 04 (1080p).mkv"
+  - "BOCCHI THE ROCK!/[SubsPlease] Bocchi the Rock! - 05 (1080p).mkv"
+feeds:
+  - {title: "[SubsPlease] Bocchi the Rock! - %02d (1080p) [ABCD1234].mkv", from: 1, to: 12}
+steps:
+  - name: first run
+    expect:
+      steps: {sync: ok, scan: ok, dispatch: ok}
+      series_count: 1
+      external_ids: {130003: "anilist:130003 mal:47917 kitsu:44196 anidb:16063"}
+      conflicts: 0
+      attention: {}
+      inventory: {130003: "1-5"}
+      episodes_wanted: 7
+      picks:
+        - {series: 130003, episodes: "6", release: "- 06 (1080p)"}
+        - {series: 130003, episodes: "7", release: "- 07 (1080p)"}
+        - {series: 130003, episodes: "8", release: "- 08 (1080p)"}
+        - {series: 130003, episodes: "9", release: "- 09 (1080p)"}
+        - {series: 130003, episodes: "10", release: "- 10 (1080p)"}
+        - {series: 130003, episodes: "11", release: "- 11 (1080p)"}
+        - {series: 130003, episodes: "12", release: "- 12 (1080p)"}
+      dispatch: {added: 7}
+      qbit_adds: ["- 06 (", "- 07 (", "- 08 (", "- 09 (", "- 10 (", "- 11 (", "- 12 ("]
+  - name: second run adds nothing
+    advance: 1h
+    expect:
+      series_count: 1
+      conflicts: 0
+      picks: []
+      qbit_adds: []
+  - name: MyAnimeList down
+    advance: 1h
+    mal_down: true
+    expect:
+      steps: {sync: degraded}
+      errors: ["list mal"]
+      series_count: 1
+      picks: []
+      qbit_adds: []

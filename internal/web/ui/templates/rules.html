@@ -1,0 +1,70 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Rules</h1>
+{{template "settingsnav" "rules"}}
+{{template "restartnotice" $}}
+<p>Rules decide which releases a run may download. They run from the top of the list down.
+A <strong>discard</strong> rule rejects what it matches, a <strong>select</strong> rule rejects what it does not match,
+a <strong>prefer</strong> rule ranks what it matches first. Changes apply to the next run;
+the <a href="/groups">group priority</a> and the ranking criteria work alongside.</p>
+<p><a class="btn primary" href="/rules/new">New rule</a></p>
+
+{{if .Rows}}
+<p id="rules-say" class="muted small" role="status"></p>
+<table class="stack-sm">
+  <thead><tr><th>Order</th><th>Rule</th><th>Does</th><th>When</th><th>Applies to</th><th></th></tr></thead>
+  {{template "rulelist" $}}
+</table>
+{{else}}
+<p>There are no rules. Without rules every candidate that passes the basic checks is ranked by group priority and quality.</p>
+{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{/* rulelist is the body of the rules table (argument: the page). The arrows post with htmx and
+     the answer replaces it: every arrow has an id built from the rule, so htmx puts the focus
+     back on the arrow pressed; at the top or bottom the other arrow gets autofocus (.Data.Focus). */}}
+{{define "rulelist"}}
+  <tbody id="rules-list">
+  {{range .Data.Rows}}
+  <tr id="rule-{{.ID}}"{{if not .Enabled}} class="off"{{end}}>
+    <td data-label="Order" class="nowrap">
+      <form method="post" action="/rules/{{.ID}}/move" class="inline"
+            hx-post="/rules/{{.ID}}/move" hx-target="#rules-list" hx-swap="outerHTML" hx-disabled-elt="this">
+        {{template "csrf" $.CSRF}}
+        {{$up := printf "rule-%d-up" .ID}}{{$down := printf "rule-%d-down" .ID}}
+        <button id="{{$up}}" name="dir" value="up" type="submit" aria-label="Move {{.Name}} up"{{if .First}} disabled{{end}}{{if eq $.Data.Focus $up}} autofocus{{end}}>{{icon "up"}}</button>
+        <button id="{{$down}}" name="dir" value="down" type="submit" aria-label="Move {{.Name}} down"{{if .Last}} disabled{{end}}{{if eq $.Data.Focus $down}} autofocus{{end}}>{{icon "down"}}</button>
+      </form>
+    </td>
+    <td data-label="Rule"><a href="/rules/{{.ID}}">{{.Name}}</a>
+      {{if not .Enabled}}<span class="badge">disabled</span>{{end}}</td>
+    <td data-label="Does"><span class="badge {{if eq .Action "discard"}}bad{{else if eq .Action "select"}}info{{else}}ok{{end}}">{{.Action}}</span></td>
+    <td data-label="When">
+      {{if .When}}
+      <span class="muted small">{{if eq .Match "any"}}any of{{else}}all of{{end}}</span>
+      <ul class="plain tight">{{range .When}}<li>{{.Words}} <code>{{.Value}}</code></li>{{end}}</ul>
+      {{else}}<span class="muted">always</span>{{end}}
+    </td>
+    <td data-label="Applies to">{{if .Series}}{{join .Series ", "}}{{else}}<span class="muted">every series</span>{{end}}</td>
+    <td class="nowrap">
+      <form method="post" action="/rules/{{.ID}}/enable" class="inline">
+        {{template "csrf" $.CSRF}}
+        <input type="hidden" name="enabled" value="{{if .Enabled}}0{{else}}1{{end}}">
+        <button type="submit">{{if .Enabled}}Disable{{else}}Enable{{end}}</button>
+      </form>
+      <a class="btn" href="/rules/{{.ID}}">Edit</a>
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+{{end}}
+
+{{/* rulesmoved is the answer to an htmx move: the table body, and the status line out of band
+     (innerHTML, so the live region in the page stays; in a template so that it parses after a tbody). */}}
+{{define "rulesmoved"}}
+{{template "rulelist" .}}
+<template><p id="rules-say" class="muted small" role="status" hx-swap-oob="innerHTML">{{.Data.Say}}</p></template>
+{{end}}
+{{template "base" .}}

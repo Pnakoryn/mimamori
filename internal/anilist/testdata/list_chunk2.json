@@ -1,0 +1,12 @@
+{"data":{"MediaListCollection":{"hasNextChunk":false,"lists":[{"entries":[
+{"status":"CURRENT","progress":12,"media":{"id":1003,"idMal":2003,
+ "title":{"romaji":"Mori no Tomodachi","english":"Friends of the Forest","native":"森の友達"},
+ "synonyms":["森の友達 OVA"],"format":"OVA","status":"FINISHED","episodes":12,"seasonYear":2020,
+ "nextAiringEpisode":null,
+ "relations":{"edges":[{"relationType":"PARENT","node":{"id":1001}}]}}}
+]},{"entries":[
+{"status":"CURRENT","progress":12,"media":{"id":1003,"idMal":2003,
+ "title":{"romaji":"Mori no Tomodachi","english":"Friends of the Forest","native":"森の友達"},
+ "synonyms":[],"format":"OVA","status":"FINISHED","episodes":12,"seasonYear":2020,
+ "nextAiringEpisode":null,"relations":{"edges":[]}}}
+]}]}}}

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Nyaa.si</title>
+    <description>Nyaa.si via Prowlarr</description>
+    <link>http://prowlarr.example:9696/1/</link>
+    <language>en-US</language>
+    <category>search</category>
+    <item>
+      <title>[SubsPlease] Sousou no Frieren - 05 (1080p) [A1B2C3D4].mkv</title>
+      <guid>https://nyaa.si/view/1000001</guid>
+      <prowlarrindexer id="1">Nyaa.si</prowlarrindexer>
+      <type>public</type>
+      <comments>https://nyaa.si/view/1000001</comments>
+      <pubDate>Fri, 03 Oct 2025 16:31:08 +0000</pubDate>
+      <size>1468006400</size>
+      <grabs>3120</grabs>
+      <description />
+      <link>http://prowlarr.example:9696/1/download?apikey=test-api-key-1234&amp;link=Q2ZESjhBQ3Y1&amp;file=%5BSubsPlease%5D+Sousou+no+Frieren+-+05</link>
+      <category>5070</category>
+      <category>5000</category>
+      <enclosure url="http://prowlarr.example:9696/1/download?apikey=test-api-key-1234&amp;link=Q2ZESjhBQ3Y1&amp;file=%5BSubsPlease%5D+Sousou+no+Frieren+-+05" length="1468006400" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5070" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="seeders" value="412" />
+      <torznab:attr name="leechers" value="9" />
+      <torznab:attr name="peers" value="421" />
+      <torznab:attr name="infohash" value="0123456789ABCDEF0123456789ABCDEF01234567" />
+      <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&amp;dn=%5BSubsPlease%5D+Sousou+no+Frieren+-+05+%281080p%29&amp;tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>[Erai-raws] Sousou no Frieren - 04 [1080p][Multiple Subtitle]</title>
+      <guid>https://privatetracker.example/details.php?id=778899</guid>
+      <prowlarrindexer id="7">Private Anime Tracker</prowlarrindexer>
+      <type>private</type>
+      <comments>https://privatetracker.example/details.php?id=778899</comments>
+      <pubDate>Fri, 26 Sep 2025 15:02:44 +0000</pubDate>
+      <size>1395864371</size>
+      <description />
+      <link>http://prowlarr.example:9696/7/download?apikey=test-api-key-1234&amp;link=ZXhhbXBsZQ&amp;file=Erai-raws+Frieren+04</link>
+      <category>5070</category>
+      <enclosure url="http://prowlarr.example:9696/7/download?apikey=test-api-key-1234&amp;link=ZXhhbXBsZQ&amp;file=Erai-raws+Frieren+04" length="1395864371" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5070" />
+      <torznab:attr name="seeders" value="35" />
+      <torznab:attr name="peers" value="40" />
+      <torznab:attr name="infohash" value="89abcdef0123456789abcdef0123456789abcdef" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>[Judas] Sousou no Frieren (Season 1) [BD 1080p][HEVC x265 10bit][Dual-Audio]</title>
+      <guid>https://nyaa.si/view/1000003</guid>
+      <comments>https://nyaa.si/view/1000003</comments>
+      <pubDate>Sun, 05 Oct 2025 09:00:00 +0000</pubDate>
+      <size>38654705664</size>
+      <link>http://prowlarr.example:9696/1/download?apikey=test-api-key-1234&amp;link=SnVkYXM&amp;file=Judas+Frieren</link>
+      <category>5070</category>
+      <enclosure url="http://prowlarr.example:9696/1/download?apikey=test-api-key-1234&amp;link=SnVkYXM&amp;file=Judas+Frieren" length="38654705664" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5070" />
+      <torznab:attr name="seeders" value="87" />
+      <torznab:attr name="leechers" value="3" />
+      <torznab:attr name="infohash" value="fedcba9876543210fedcba9876543210fedcba98" />
+    </item>
+  </channel>
+</rss>

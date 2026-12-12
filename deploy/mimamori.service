@@ -1,0 +1,51 @@
+[Unit]
+Description=mimamori: AniList list to qBittorrent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mimamori
+Group=mimamori
+ExecStart=/usr/local/bin/mimamori serve
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+# New series folders and files are group-writable so qBittorrent (same group) can share the library.
+UMask=0002
+
+# Filesystem: read-only system, writable data dir and library only.
+# StateDirectory creates /var/lib/mimamori owned by mimamori.
+# The library root is a separate path: /mnt/anime is the default; for any other path
+# install.sh --library writes a drop-in (see docs/DEPLOY.md). The leading "-" ignores a missing path.
+StateDirectory=mimamori
+Environment=MIMAMORI_DATA_DIR=/var/lib/mimamori
+ReadWritePaths=-/mnt/anime
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+# ProtectKernelTunables= and ProtectControlGroups= remount /proc and /sys, which an unprivileged
+# LXC without nesting=1 forbids (status=226/NAMESPACE). Add them in a drop-in if you enable nesting.
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+
+# Privileges
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

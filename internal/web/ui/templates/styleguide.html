@@ -1,0 +1,236 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* /styleguide (dev build only): every token of static/app.css and every component in every state.
+     The token tables are read from the stylesheet (csstokens.go); the components are written out
+     here, so a new component or state gets a row in the same change. */}}
+{{define "swatch"}}{{if .}}<svg class="sg-swatch" viewBox="0 0 1 1" aria-hidden="true"><rect width="1" height="1" fill="{{.}}"/></svg> <code>{{.}}</code>{{end}}{{end}}
+{{define "content"}}
+{{with .Data}}
+<h1>Styleguide</h1>
+<p class="muted">Graphite: the tokens and components of <code>static/app.css</code>. Look at this page in the dark and the light theme, at 1280 and 390 px, after every CSS change (<code>docs/UI.md</code>).</p>
+
+<section class="panel" id="buttons">
+  <h2>Buttons</h2>
+  <div class="sg-row"><span class="sg-label">default</span>
+    <button type="button">Preview…</button> <button type="button" class="btn is-hover">Hover</button> <button type="button" class="is-focus">Focus</button>
+    <button type="button" class="btn is-active">Active</button> <button type="button" disabled>Disabled</button> <button type="button" disabled>Saving…</button></div>
+  <div class="sg-row"><span class="sg-label">primary</span>
+    <button type="button" class="primary">Save settings</button> <button type="button" class="btn primary is-hover">Hover</button> <button type="button" class="primary is-focus">Focus</button>
+    <button type="button" class="btn primary is-active">Active</button> <button type="button" class="primary" disabled>Disabled</button> <button type="button" class="primary" disabled>Saving…</button></div>
+  <div class="sg-row"><span class="sg-label">danger</span>
+    <button type="button" class="danger">Delete rule</button> <button type="button" class="btn danger is-hover">Hover</button> <button type="button" class="danger is-focus">Focus</button>
+    <button type="button" class="btn danger is-active">Active</button> <button type="button" class="danger" disabled>Disabled</button> <button type="button" class="danger" disabled>Deleting…</button></div>
+  <div class="sg-row"><span class="sg-label">link, anchor</span>
+    <button type="button" class="link">Log out</button> <a class="btn" href="#buttons">Anchor as button</a> <a href="#buttons">A link</a>
+    <button type="button" aria-label="Move up">{{icon "up"}}</button> <button type="button" aria-label="Move down" disabled>{{icon "down"}}</button></div>
+</section>
+
+<section class="panel" id="forms">
+  <h2>Form fields</h2>
+  <div class="fields">
+    <label>Lock to group <input value="SubsPlease"></label>
+    <label>Reason <input placeholder="optional"><span class="hint">Shown in the run log.</span></label>
+    <label>Most downloads per day <input value="40x" aria-invalid="true" aria-describedby="sg-err"><span class="field-error" id="sg-err">Enter a whole number, for example 40.</span></label>
+    <label>Focused field <input class="is-focus" value="3-5, 8"></label>
+    <label>Monitored <select><option>Any</option><option>Yes</option></select></label>
+    <label>Set by the environment <input value="/srv/anime" disabled></label>
+    <label>Notes <textarea rows="2">Two lines
+of text</textarea></label>
+  </div>
+  <div class="sg-row"><label class="check"><input type="checkbox" checked> Has wanted episodes</label> <label class="check"><input type="checkbox"> The whole season</label>
+    <label class="check"><input type="checkbox" disabled> Disabled</label></div>
+  <div class="choice-list">
+    <label class="choice"><input type="radio" name="sg-choice" checked><span class="title">Everything missing</span><span class="detail muted">Every episode you do not have yet, back to episode 1.</span></label>
+    <label class="choice"><input type="radio" name="sg-choice"><span class="title">Only new episodes</span><span class="detail muted">Episodes that aired in the last 14 days.</span></label>
+  </div>
+  <fieldset><legend>Fieldset</legend><label class="check"><input type="radio" name="sg-radio" checked> One</label><label class="check"><input type="radio" name="sg-radio"> Two</label></fieldset>
+</section>
+
+<section class="panel" id="status">
+  <h2>Badges, counts, chips</h2>
+  <div class="sg-row"><span class="sg-label">tones</span>
+    <span class="badge">neutral</span> <span class="badge ok">{{icon "check"}}ok</span> <span class="badge warn">{{icon "warn"}}warn</span> <span class="badge bad">{{icon "x"}}bad</span>
+    <span class="badge info">{{icon "info"}}info</span> <span class="badge inflight">{{icon "down"}}inflight</span> <span class="badge wanted">{{icon "want"}}wanted</span></div>
+  <div class="sg-row"><span class="sg-label">states</span>
+    {{range .BadgeStates}}<span class="badge {{tone .}}">{{toneIcon (tone .)}}{{.}}</span> {{end}}</div>
+  <div class="sg-row"><span class="sg-label">counts</span> <span class="count">4</span> <span class="count hot">2</span> <span class="muted small">the filled one: something waits for you</span></div>
+  <div class="sg-row"><span class="sg-label">chips</span>
+    <div class="chips"><a class="chip" href="#status" aria-current="page">Watching <span class="muted">17</span></a><a class="chip" href="#status">Planning <span class="muted">9</span></a><a class="chip" href="#status">Completed <span class="muted">16</span></a></div></div>
+  <div class="sg-row"><span class="sg-label">in-page chips</span>
+    <nav class="chips" aria-label="On this page (example)"><a class="chip" href="#status">Badges</a><a class="chip" href="#episodes">Episode tape</a></nav></div>
+  <div class="sg-row"><span class="sg-label">filter bar</span>
+    <div class="filterbar">
+      <form method="get" action="#status" role="search" class="inline-form"><label>Search <input type="search" name="q" placeholder="Title"></label><button type="submit">Search</button></form>
+      <nav class="chips" aria-label="List status (example)"><a class="chip" href="#status" aria-current="page">Watching <span class="muted">17</span></a><a class="chip" href="#status">All <span class="muted">42</span></a></nav>
+      <div class="chips" role="group" aria-label="Narrow the list (example)"><a class="chip" href="#status" aria-current="true">{{icon "check"}}Has wanted episodes <span class="muted">3</span></a><a class="chip" href="#status">Not monitored <span class="muted">1</span></a></div>
+    </div></div>
+  <div class="sg-row"><span class="sg-label">icons</span>
+    {{range list "check" "down" "up" "left" "right" "want" "skip" "block" "x" "clock" "warn" "info" "menu" "grip" "lock"}}<span class="nowrap">{{icon .}} <code>{{.}}</code></span> {{end}}</div>
+</section>
+
+<section class="panel" id="episodes">
+  <h2>Episode tape</h2>
+  <ol class="tape" aria-label="Episode grid">
+    {{range $i, $st := .Tape}}<li class="ep {{$st}}"><span class="n">{{inc $i}}</span><span class="m">{{icon (stateIcon $st)}}</span><span class="sr-only">{{stateWord $st}}</span></li>{{end}}
+  </ol>
+  <p class="legend small">{{range .States}}<span class="ep {{.}}">{{icon (stateIcon .)}} {{stateWord .}}</span> {{end}}</p>
+  <div class="sg-row"><span class="sg-label">progress</span> <progress max="100" value="64" aria-label="Progress">64%</progress> <span class="muted small">64%</span></div>
+  <div class="sg-row"><span class="sg-label">episode bar</span>
+    <div class="epbar-wrap"><svg class="epbar" viewBox="0 0 12 1" preserveAspectRatio="none" role="img" aria-label="4 watched, 6 on disk, 9 of 12 aired"><rect class="track" x="0" y="0" width="12" height="1"/><rect class="aired" x="0" y="0" width="9" height="1"/><rect class="disk" x="0" y="0" width="6" height="1"/><rect class="watched" x="0" y="0" width="4" height="1"/></svg>
+      <span class="muted small">4 watched · 6 on disk · 9 of 12 aired</span></div></div>
+</section>
+
+<section class="panel" id="alerts">
+  <h2>Alert</h2>
+  <div class="alert banner" role="presentation">{{icon "info"}}<span><strong>Neutral, as a banner.</strong> The mode of the instance.</span></div>
+  <div class="alert banner warn" role="presentation">{{icon "warn"}}<span><strong>Warning, as a banner.</strong> Low disk space.</span></div>
+  <p class="alert">Neutral, without an icon.</p>
+  <p class="alert ok">{{icon "check"}}<strong>Saved.</strong> The gates apply from the next run.</p>
+  <p class="alert info">{{icon "info"}}Checking the connections…</p>
+  <p class="alert warn">{{icon "warn"}}<strong>Low disk space.</strong> New downloads are paused until space recovers.</p>
+  <p class="alert bad">{{icon "x"}}<strong>qBittorrent does not answer.</strong> Check the address and password on <a href="#alerts">Connections</a>.</p>
+  <div class="alert bad" role="alert">{{icon "x"}}nyaa.si did not answer. Nothing was searched.
+    <details><summary>Technical detail</summary><ul class="plain tight small"><li><code>nyaa query "Bocchi the Rock!": nyaa: request: Get "https://nyaa.si/?page=rss": dial tcp: connection refused</code></li></ul></details></div>
+  <p class="muted small">A service that failed: one sentence in the owner's words, the program's raw error in a closed <code>details</code> (partials <code>srcfail</code> and <code>checks</code>).</p>
+  <div class="panel" id="sg-saved-in-panel"><p class="alert ok" role="status">{{icon "check"}}Notification settings saved.</p><p class="muted small">A message about a save, shown as the first child of the panel that was saved (<code>redirectAt</code>).</p></div>
+  <div class="alert ok copyable" role="group" aria-labelledby="sg-secret-label"><strong id="sg-secret-label">New token, shown once.</strong> Copy it now; it is not shown again. <code id="sg-secret">mmr_example</code><button data-copy="sg-secret" data-copy-say="sg-secret-say" hidden title="Copy to clipboard">Copy</button> <span class="small" role="status" id="sg-secret-say"></span></div>
+  <script src="/static/copy.js{{$.Asset}}" defer></script>
+  <div class="alert info" id="sg-restart-notice">{{icon "info"}}Backup schedule and 2 more changes apply after a restart.
+    <details class="confirm" open><summary>Restart now</summary><form action="#alerts" class="inline-form">
+      <span>The service is away for a few seconds. A check that is running is stopped and starts again at the next scheduled time; downloads in the download client go on.</span>
+      <button type="button">Restart the service</button></form></details>
+  </div>
+  <p class="muted small">A pending restart (partial <code>restartnotice</code>): directly under the Settings tabs on every Settings page, the changes in words, never as keys; a neutral confirmation, never a primary button.</p>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <h2>Panel and empty state</h2>
+    <p class="muted small">This box is <code>.panel</code>; a fieldset, a choice and a ranked row are the same box.</p>
+    {{template "emptyhelp" (list "Nothing is downloading" "The next check searches for the wanted episodes." "#alerts" "Check now")}}
+  </section>
+  <section class="panel">
+    <h2>Confirmation</h2>
+    <details><summary>An ordinary disclosure</summary><p>Open.</p></details>
+    <details class="danger"><summary>Forget this folder (closed)</summary><p>Closed.</p></details>
+    <details class="danger" open>
+      <summary>Forget this folder</summary>
+      <p>Removes the link between this series and <code>/library/Sousou no Frieren</code>. No files are deleted; the next scan may map a folder again.</p>
+      <button type="button" class="danger">Forget this folder</button>
+    </details>
+    <details class="confirm"><summary>Download the missing episodes (closed)</summary><p>Closed.</p></details>
+    <details class="confirm" open>
+      <summary>Download the missing episodes</summary>
+      <p>Searches and sends episodes 3–6 to the download client. Downloads that have started are not undone by this page.</p>
+      <button type="button" class="primary">Download episodes 3–6 now</button>
+    </details>
+  </section>
+</div>
+
+<section class="panel" id="reorder">
+  <h2>Reorder list</h2>
+  <p class="muted small">A ranked list (Group priority; Rules is the same in a table). Each arrow has an id built from its item (<code>group-&lt;slug&gt;-up</code>, <code>rule-&lt;id&gt;-down</code>), posts with htmx and gets the list back, so the focus stays on it; the status line says what moved.</p>
+  <p id="styleguide-say" class="muted small" role="status">Moved Erai-raws to position 1 of 3.</p>
+  <ol class="ranked">
+    {{range $i, $g := list "Erai-raws" "SubsPlease" "ASW"}}
+    <li id="sg-group-{{groupSlug $g}}">
+      <span class="grip" aria-hidden="true" title="Drag to reorder">{{icon "grip"}}</span>
+      <span class="rank">{{inc $i}}</span>
+      <span class="name">{{$g}}</span>
+      <span class="inline row-actions">
+        <button id="sg-group-{{groupSlug $g}}-up" type="button" aria-label="Move {{$g}} up"{{if eq $i 0}} disabled{{end}}>{{icon "up"}}</button>
+        <button id="sg-group-{{groupSlug $g}}-down" type="button" aria-label="Move {{$g}} down"{{if eq $i 2}} disabled{{end}}>{{icon "down"}}</button>
+        <button type="button" aria-label="Remove {{$g}}">Remove</button>
+      </span>
+    </li>
+    {{end}}
+  </ol>
+</section>
+
+<section class="panel" id="layouts">
+  <h2>Form layouts</h2>
+  <h3><code>.stack</code>: one under the other</h3>
+  <div class="stack narrow-form"><label>Name <input value="anime"></label><label>Folder <input value="/srv/anime"></label></div>
+  <h3><code>.fields</code>: a grid of fields</h3>
+  <div class="fields"><label>Episodes <input placeholder="3-5, 8"></label><label>Reason <input placeholder="optional"></label><label>Language <select><option>Any</option></select></label></div>
+  <h3><code>.inline-form</code>: fields in a row with their button</h3>
+  <div class="inline-form"><label>Search <input type="search" placeholder="Title"></label><label class="check"><input type="checkbox"> Has wanted episodes</label><button type="button">Filter</button><a href="#layouts">Reset</a></div>
+  <h3>A choice that saves on change</h3>
+  <p class="muted small">A radio group whose choice is saved at once (setup step 3): the <code>fieldset</code> posts on <code>change</code> (<code>hx-post</code>, <code>hx-trigger="change"</code>) and swaps the section; while it saves, <code>hx-disabled-elt</code> disables the other options (not the fieldset, which would take the focus), and each radio has an id, so focus stays on it. Its submit button is inside <code>&lt;noscript&gt;</code>.</p>
+  <form class="stack narrow-form" action="#layouts"><fieldset><legend>Which client?</legend><label class="check"><input type="radio" name="sg-client" checked> Built-in client</label><label class="check"><input type="radio" name="sg-client"> qBittorrent</label></fieldset><noscript><div class="actions"><button type="button">Use the chosen client</button></div></noscript></form>
+  <h3>Rows added in the browser: a rule's conditions</h3>
+  <p class="muted small">Fields and tests in words, grouped by subject; the submitted value is the matcher's name. "Add a condition" copies the empty row of a <code>&lt;template&gt;</code> and focuses its field (<code>rule_edit.js</code>); it is hidden without scripts, and the form always ends with one spare empty row instead.</p>
+  <table class="stack-sm conds">
+    <thead><tr><th>Field</th><th>Test</th><th>Value</th></tr></thead>
+    <tbody>{{template "condrow" $.Data.CondRow}}</tbody>
+  </table>
+  <p><button type="button">Add a condition</button></p>
+  <h3>The generic form of an integration, after a refused save</h3>
+  <p class="muted small">Built from the fields and credentials the adapter declares (<code>integrationform</code>): here Transmission's, with its address marked.</p>
+  <div id="sg-integration">{{template "integrationform" $.Data.Integration}}</div>
+  <h3><code>.actions</code>: a row of buttons</h3>
+  <div class="actions"><button type="button" class="primary">Approve all</button><details class="danger"><summary>Reject all</summary><p>Rejects all 3 queued picks.</p><button type="button" class="danger">Reject 3 queued picks</button></details><a class="btn" href="#layouts">Preview…</a></div>
+</section>
+
+<h2>Navigation and its current item</h2>
+<nav class="subnav" aria-label="Styleguide tabs"><a href="#main" aria-current="page">Current</a><a href="#main">Other</a><a href="#main">Third</a></nav>
+<p class="muted small">The rail on the left marks the current page with the orange square; both take the weight and the colour from one rule on <code>aria-current</code>.</p>
+
+<h2>Status line</h2>
+<p class="muted small">Under the dashboard's title, status by exception: all fine, warnings, one failed check (an alert above a line without a verdict). It wraps on a phone.</p>
+{{range .Statuses}}{{template "status" .}}{{end}}
+
+{{/* The guide brings its own heading ("Next 7 days"). */}}
+{{template "guide" .Week}}
+<p class="muted small">The week guide: today first with the rail's marker and the word, the "now" line between what has aired and what has not, a slot in every state, at most four entries a day and a link to the rest, empty days blank. Below seven columns it scrolls sideways in its own box; up to 40rem it is an agenda list without the empty days.</p>
+
+<h2>Calendar month</h2>
+{{template "calmonth" .Month}}
+<p class="muted small">One row of the calendar's month view: 30 November outside the month (muted number), a past day (muted text, a downloaded slot without its fill, a wanted one in full), today with the guide's mark, a day with five entries (three compact slots and "2 more"), empty days blank, and the legend of the states shown. Up to 40rem the agenda list of the week guide. The calendar's week is the week guide's days with all entries and a muted line of the planned group and "estimated date".</p>
+
+<h2>Table and data list</h2>
+<table class="stack-sm">
+  <thead><tr><th>Run</th><th>Verdict</th><th>Release</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td data-label="Run"><a href="#main">#412</a></td><td data-label="Verdict"><span class="badge {{tone "picked"}}">picked</span></td><td data-label="Release" class="rel">[SubsPlease] Sousou no Frieren - 22 (1080p) [5F2A9C1E].mkv</td><td data-label="Why">Group rank 1 of 3</td></tr>
+    <tr><td data-label="Run"><a href="#main">#412</a></td><td data-label="Verdict"><span class="badge {{tone "rejected"}}">rejected</span></td><td data-label="Release" class="rel">[Erai-raws] Sousou no Frieren - 22 [720p].mkv</td><td data-label="Why">720p is below the minimum of 1080p</td></tr>
+    <tr class="off"><td data-label="Run"><a href="#main">#411</a></td><td data-label="Verdict"><span class="badge {{tone "skipped"}}">skipped</span></td><td data-label="Release" class="rel">[EMBER] Sousou no Frieren - 21 [1080p HEVC].mkv</td><td data-label="Why">A row that is switched off</td></tr>
+  </tbody>
+</table>
+<table class="stack-sm dense">
+  <thead><tr><th>Title</th><th>List</th><th>Folder</th></tr></thead>
+  <tbody>
+    <tr><td data-label="Title" class="grow main"><span class="fit"><a class="cut" href="#main" title="A dense row: one line, the long title is cut with an ellipsis and the part after it stays whole">A dense row: one line, the long title is cut with an ellipsis and the part after it stays whole</a> <span class="muted small">TV · 2026</span></span></td><td data-label="List">CURRENT</td><td data-label="Folder" class="grow"><span class="fit"><code class="cut" title="Sousou no Frieren">Sousou no Frieren</code> <span class="badge">{{icon "lock"}}locked</span></span></td></tr>
+  </tbody>
+</table>
+<dl class="data"><dt>Folder</dt><dd><code>/library/Sousou no Frieren</code></dd><dt>Next check</dt><dd>in 12 min</dd></dl>
+
+<h2>Tokens</h2>
+<h3>Semantic: what the rules use</h3>
+<table class="sg-tokens">
+  <thead><tr><th>Token</th><th>Dark</th><th>Light</th></tr></thead>
+  <tbody>
+  {{range index .Tokens "semantic"}}<tr><td><code>{{.Name}}</code></td>
+    <td>{{template "swatch" .DarkHex}} <code class="muted">{{.Dark}}</code></td>
+    <td>{{template "swatch" .LightHex}} <code class="muted">{{if .Light}}{{.Light}}{{else}}same{{end}}</code></td></tr>
+  {{end}}
+  </tbody>
+</table>
+<h3>Component: a decision of one component</h3>
+<table class="sg-tokens">
+  <thead><tr><th>Token</th><th>Value</th><th>Dark</th><th>Light</th></tr></thead>
+  <tbody>
+  {{range index .Tokens "component"}}<tr><td><code>{{.Name}}</code></td><td><code class="muted">{{.Dark}}</code></td><td>{{template "swatch" .DarkHex}}</td><td>{{template "swatch" .LightHex}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+<h3>Primitives: the raw values</h3>
+<table class="sg-tokens">
+  <thead><tr><th>Token</th><th>Value</th></tr></thead>
+  <tbody>
+  {{range index .Tokens "primitives"}}<tr><td><code>{{.Name}}</code></td><td>{{if .DarkHex}}{{template "swatch" .DarkHex}}{{else}}<code>{{.Dark}}</code>{{end}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}
+{{template "base" .}}

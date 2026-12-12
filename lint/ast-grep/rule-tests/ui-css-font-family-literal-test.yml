@@ -1,0 +1,14 @@
+id: ui-css-font-family-literal
+valid:
+  - "@font-face { font-family: \"Inter\"; src: url(\"fonts/inter-var.woff2\") format(\"woff2\"); }"
+  - ":root { --font: \"Inter\", system-ui, sans-serif; }"
+  - ".a { font-family: var(--display); }"
+  - ".a { font: 600 var(--t-sm)/1.5 var(--display); }"
+  - ".a { font: inherit; font-family: inherit; }"
+  - ".a { font: italic bold var(--t-sm)/1.5 var(--font); }"
+invalid:
+  - ".a { font-family: \"Inter\"; }"
+  - ".a { font-family: Inter, sans-serif; }"
+  - ".a { font-family: monospace; }"
+  - ".a { font: 600 var(--t-sm)/1.5 \"JetBrains Mono\"; }"
+  - ".a { font: 600 var(--t-sm)/1.5 serif; }"

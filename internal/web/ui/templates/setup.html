@@ -1,0 +1,160 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The first-run wizard: one step per request (docs/adr/0004-ui-tiers.md §5). Steps 2 to 5 are the forms of the
+     Settings pages in a fixed order: the list cards of Lists ("conncard"), the client card of Download
+     client ("conncard"), the Folders form of Library ("folderform") and the presets and mode choice of What to
+     download ("downloadpresets", "modeswitch"). Each step's Continue shows only once it passes (wizardStatus).
+     Only step 1's password and step 6's preview and finish are the wizard's own. */}}
+
+{{/* The error of a refused step that belongs to no field; the argument is its formErrs. */}}
+{{define "setuperr"}}{{with index . ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}{{end}}
+
+{{define "content"}}
+{{with .Data}}
+<h1>Setup</h1>
+{{if .Complete}}<p class="muted">The service is set up. You are running the setup again; every step saves right away.</p>{{end}}
+<nav aria-label="Setup steps">
+  {{range .Steps}}{{if .Current}}<p id="setup-step">Step {{.N}} of {{len $.Data.Steps}}: {{.Title}}{{if .Done}} <span class="badge ok">done</span>{{end}}</p>{{end}}{{end}}
+  <details>
+    <summary>All steps</summary>
+    <ol class="plain">
+      {{range .Steps}}
+      <li>{{if .Current}}<strong aria-current="step">{{.N}}. {{.Title}}</strong>{{else}}<a href="/setup?step={{.N}}" data-continue>{{.N}}. {{.Title}}</a>{{end}}{{if .Done}} <span class="badge ok">done</span>{{end}}</li>
+      {{end}}
+    </ol>
+  </details>
+</nav>
+
+{{if eq .Step 1}}
+<section class="panel" id="step-1">
+  <h2>1. Admin and address</h2>
+  <form method="post" action="/setup/1" class="stack narrow-form">
+    {{template "csrf" $.CSRF}}
+    {{template "setuperr" .Errs}}
+    {{if .NeedPassword}}
+    <p>No admin password is set yet. Choose one. To prove that you run this service, enter the <strong>setup code</strong>: it is in the service's log and in the file <code>setup-code</code> in its data folder.</p>
+    <div><label>Setup code <input name="setup_code" value="{{.SetupCode}}" autocomplete="off" spellcheck="false" required{{fieldattr .Errs "setup_code"}}>{{fielderr .Errs "setup_code"}}</label></div>
+    <div><label>Password <input type="password" name="password" autocomplete="new-password" minlength="8" required{{fieldattr .Errs "password"}}></label> <span class="muted">at least 8 characters</span>{{fielderr .Errs "password"}}</div>
+    <div><label>Password again <input type="password" name="password_again" autocomplete="new-password" required{{fieldattr .Errs "password_again"}}>{{fielderr .Errs "password_again"}}</label></div>
+    {{else if eq .AuthMode "none"}}
+    <p class="alert bad" role="alert">{{icon "x"}}<strong>Authentication is off.</strong> Anyone who can reach this port controls the service. It only listens on loopback. <a href="/settings/system#login">Require a login under Settings, System.</a></p>
+    {{else}}
+    <p>The admin password is already set: you are logged in.</p>
+    {{end}}
+    {{with .Base}}
+    <h3>Address of this service</h3>
+    <p class="muted">How your browser reaches it, e.g. <code>http://10.0.0.5:8085</code>. It is used for sign-in redirects and for links in notifications. You can leave it empty.</p>
+    <div><label>Address <input name="base_url" value="{{if .Typed}}{{.Typed}}{{else if .URL}}{{.URL}}{{else}}{{.Suggest}}{{end}}" inputmode="url" spellcheck="false" autocomplete="off"{{fieldattr $.Data.Errs "base_url"}}>{{fielderr $.Data.Errs "base_url"}}</label></div>
+    {{end}}
+    <div class="actions"><button class="primary" type="submit">Save and continue</button></div>
+  </form>
+</section>
+
+{{else if eq .Step 2}}
+<section class="panel" id="step-2">
+  <h2>2. Your list</h2>
+  <p>The service reads what you watch from your anime list and downloads what is missing. Connect AniList below; saving checks the token with AniList.</p>
+  {{range .Cards}}{{template "conncard" .}}{{end}}
+  <p id="more-lists">Kitsu, MyAnimeList or a second AniList account: add them later under <a href="/settings/lists">Settings, Lists</a>.</p>
+  {{if .StepDone}}
+  <div class="actions"><a class="btn primary" href="/setup?step=3" data-continue>Continue</a></div>
+  {{else}}
+  <p class="muted" id="setup-wait">Save the AniList card above (or test another list); once a list's test has passed, you can continue.</p>
+  {{end}}
+</section>
+
+{{else if eq .Step 3}}
+<section class="panel" id="step-3">
+  <h2>3. Download client</h2>
+  <p>The program that downloads the torrents.</p>
+  {{/* Choosing saves on change (htmx swaps the step); without scripts the button in noscript does.
+       While it saves the other options are disabled, not the fieldset: a disabled fieldset takes
+       the focus from the chosen radio, and htmx can only give it back to a focused element's id. */}}
+  <form method="post" action="/setup/3" class="stack narrow-form">
+    {{template "csrf" $.CSRF}}
+    <fieldset hx-post="/setup/3" hx-trigger="change" hx-target="#step-3" hx-select="#step-3" hx-swap="outerHTML" hx-disabled-elt="#step-3 input[name=client]:not(:checked)">
+      <legend>Which client?</legend>
+      {{range .Clients}}
+      <label class="check"><input type="radio" id="client-{{.Type}}" name="client" value="{{.Type}}"{{if .Selected}} checked{{end}}> {{.Title}}{{with .Note}} <span class="muted">({{.}})</span>{{end}}</label>
+      {{end}}
+    </fieldset>
+    <noscript><div class="actions"><button type="submit">Use the chosen client</button></div></noscript>
+    {{if .BuiltIn}}
+    <p>The built-in client needs no address: it downloads inside this service, and it starts when you finish the setup. Its download folder, port, speed limits and proxy are on <a href="{{.BuiltInCard}}">its card under Settings, Download client</a>; the defaults suit most setups.</p>
+    {{end}}
+  </form>
+  {{range .Cards}}{{template "conncard" .}}{{end}}
+  {{if .StepDone}}
+  <div class="actions"><a class="btn primary" href="/setup?step=4" data-continue>Continue with the library folder</a></div>
+  {{else}}
+  <p class="muted" id="setup-wait">{{if .Cards}}Save and test the client above; once its test has passed, you can continue.{{else}}Choose the client above; you can continue once it is in place.{{end}}</p>
+  {{end}}
+</section>
+
+{{else if eq .Step 4}}
+<section class="panel" id="step-4">
+  <h2>4. Library</h2>
+  <p>The library folder holds one sub-folder per series, as this service sees it; it must be able to read and write it. The download folder is optional: incomplete downloads go there and are moved or copied to the library when they finish; it must be outside the library folder.</p>
+  {{template "folderform" .Folders}}
+  {{if .StepDone}}
+  <div class="actions"><a class="btn" href="/setup?step=5" data-continue>Continue</a></div>
+  {{end}}
+</section>
+
+{{else if eq .Step 5}}
+<section class="panel" id="step-5">
+  <h2>5. What to download</h2>
+  <p>Which missing episodes should be fetched, and what a run does with what it picks? You can change this later under Settings, What to download, and per series.</p>
+  <p><strong>Approve mode</strong> is the safe start: each check finds releases and puts them in a queue. Nothing is sent to the download client until you approve it on the Approvals page. When you trust the picks, switch to automatic under Settings.</p>
+  <form method="post" action="/setup/5" class="stack narrow-form">
+    {{template "csrf" $.CSRF}}
+    {{template "modeswitch" .Mode}}
+    {{template "downloadpresets" .Presets}}
+    <div class="actions"><button class="primary" type="submit">Save and continue</button></div>
+  </form>
+</section>
+
+{{else}}
+<section class="panel" id="step-6">
+  <h2>6. First preview</h2>
+  {{with .Restarting}}
+  <p class="alert info" id="setup-restarting" role="status" data-restarting data-next="{{.Next}}" data-listen="{{.NewListen}}">{{icon "info"}}Setup is done. The service restarts so that your settings come into force; this page goes on to the dashboard once it is back, in a few seconds.</p>
+  <p><a href="{{.Next}}">Go to the dashboard</a></p>
+  <script src="/static/restart.js{{$.Asset}}" defer></script>
+  {{else}}
+  {{if .Open}}
+  <p class="alert bad" id="setup-open">{{icon "x"}}Not everything is in place yet. Still missing:
+    {{range $i, $o := .Open}}{{if $i}}, {{end}}<a href="/setup?step={{$o.N}}">{{$o.Words}}</a>{{end}}.
+    Finish those steps first.</p>
+  {{end}}
+  {{with .ClientWarn}}
+  <p class="alert warn" id="setup-client-warn">{{icon "warn"}}{{template "clientwarn" .}}
+    <a href="/setup?step=3">Back to the download client</a></p>
+  {{end}}
+  <p>The preview shows what the first check would download right now: it scans the library and searches for releases, and adds nothing. It can take a minute or more for a large list.</p>
+  {{with .Preview}}
+  {{if not .CanRun}}<p class="muted">The pipeline is not running in this process, so no preview can run here; you can finish without one.</p>{{end}}
+  <form method="post" action="/plan/preview" class="inline-form">
+    {{template "csrf" $.CSRF}}<input type="hidden" name="return" value="/setup?step=6">
+    <button{{if not $.Data.PreviewPassed}} class="primary"{{end}} type="submit"{{if or $.Data.Open .Running (not .CanRun) (eq .Job.State "running")}} disabled{{end}}>{{if eq .Job.State "idle"}}Run a first preview{{else}}Run the preview again{{end}}</button>
+  </form>
+  {{if ne .Job.State "idle"}}{{template "planpanel" .}}{{end}}
+  {{end}}
+  {{if and (not .CanFinish) (not .Open)}}<p class="muted" id="setup-finish-wait">Finish setup is offered once a preview has finished without an error.</p>{{end}}
+  <form method="post" action="/setup/6" class="stack narrow-form">
+    {{template "csrf" $.CSRF}}
+    <div class="actions"><button class="primary" type="submit"{{if not .CanFinish}} disabled{{end}}>Finish setup</button></div>
+  </form>
+  {{with .Server}}{{if and .Pending .CanRestart}}
+  <p id="setup-restart">{{if $.Data.ClientPending}}The download client you chose starts after a restart.{{else}}{{len .Pending}} settings wait for a restart: {{join .Pending ", "}}.{{end}} Finish setup restarts the service.</p>
+  <form method="post" action="/api/restart" id="restart-form" data-listen="{{.NewListen}}" data-csrf="{{$.CSRF}}">
+    <button type="submit" id="restart-button">Restart</button>
+    <span id="restart-status" class="muted small" role="status"></span>
+  </form>
+  <script src="/static/restart.js{{$.Asset}}" defer></script>{{end}}{{end}}
+  {{end}}
+</section>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{end}}
+{{template "base" .}}

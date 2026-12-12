@@ -1,0 +1,28 @@
+id: ui-css-font-family-literal
+language: css
+severity: error
+message: A font family literal; use var(--font), var(--display) or var(--mono) from app.css.
+note: |
+  Family names belong only in the tokens --font, --display and --mono and in the @font-face rules
+  of the embedded fonts. Allowed: the CSS-wide keywords and the style, weight and variant keywords
+  of the `font` shorthand.
+files:
+  - internal/web/ui/**
+rule:
+  any:
+    - kind: string_value
+    - kind: plain_value
+      not:
+        regex: '^(inherit|initial|unset|revert|revert-layer|normal|italic|oblique|bold|bolder|lighter|small-caps)$'
+  inside:
+    kind: declaration
+    has:
+      kind: property_name
+      regex: '^font(-family)?$'
+  not:
+    inside:
+      kind: at_rule
+      stopBy: end
+      has:
+        kind: at_keyword
+        regex: '^@font-face$'

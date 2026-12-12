@@ -1,0 +1,33 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Release sources: one panel per source (sourcesform in _connections.html: nyaa, SubsPlease,
+     AnimeTosho, the Torznab instances), the cards of the other source instances, and the frozen sources. */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Release sources</h1>
+{{template "settingsnav" "sources"}}
+{{template "restartnotice" $}}
+<p class="muted">Which sites releases are searched on. Each Save stores the settings and tests the connection. These settings apply after a restart. SubsPlease is asked first for new episodes, nyaa is the primary source for everything else and is always on, AnimeTosho is the fallback.</p>
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+
+{{template "sourcesform" .Sources}}
+
+{{with .Cards}}
+<section class="panel" id="source-connections">
+  <h2>Connections</h2>
+  <p class="muted small">The status, test and credentials of each source instance.</p>
+  {{range .}}{{template "conncard" .}}{{end}}
+</section>
+{{end}}
+
+{{if .Add}}
+<details class="panel" id="add">
+  <summary><h2>Add an integration</h2></summary>
+  {{template "connaddbody" .Add}}
+</details>
+{{end}}
+
+{{range .Sections}}{{if and .Collapsed (or .Cards .Add)}}{{template "moreintegrations" .}}{{end}}{{end}}
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

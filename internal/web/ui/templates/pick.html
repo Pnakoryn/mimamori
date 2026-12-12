@@ -1,0 +1,62 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<p class="crumb"><a href="{{.Back}}">{{icon "left"}}{{.BackLabel}}</a></p>
+{{if eq .Kind "folder"}}
+<h1>Use a folder for a series</h1>
+<p>Use <code>{{.Path}}</code> for a series. The scanner never moves a folder you chose.</p>
+{{if .Selected}}<p class="muted">Best guess: <a href="/series/{{.Selected}}">{{.GuessTitle}}</a> ({{pct .Confidence}})</p>{{end}}
+<form method="post" action="/folders/map" class="stack">
+  {{template "csrf" $.CSRF}}
+  <input type="hidden" name="folder" value="{{.Path}}">
+  <label>Series
+    <select name="series" required>
+      <option value="">Choose…</option>
+      {{$sel := .Selected}}
+      {{range .Options}}<option value="{{.ID}}"{{if eq .ID $sel}} selected{{end}}>{{.Title}}</option>{{end}}
+    </select>
+  </label>
+  <div class="actions"><button class="primary" type="submit">Use this folder</button></div>
+</form>
+<section class="panel" id="search">
+  <h2>Not in your catalog? Search AniList</h2>
+  {{if not .HasSync}}<p class="muted small">{{.Follow.Reason}} <a href="/settings/lists">Settings, Lists</a></p>
+  {{else}}
+  <form method="get" action="/folders" class="stack">
+    <input type="hidden" name="path" value="{{.Path}}">
+    <label for="folder-q">Title</label>
+    <input type="text" id="folder-q" name="q" value="{{.Q}}">
+    <div class="actions"><button type="submit">Search</button></div>
+  </form>
+  {{if .Err}}<p class="alert bad" role="alert">{{icon "x"}}{{.Err}}</p>
+  {{else if and .Searched (not .Hits) .Found}}{{template "emptyhelp" (list "Every match is already in your list." "AniList found only shows you already have." "" "")}}
+  {{else if and .Searched (not .Hits)}}{{template "emptyhelp" (list (printf "Nothing found on AniList for %s." .Q) "Try another spelling or the original title." "" "")}}{{end}}
+  {{if .Hits}}
+  <ul class="plain">
+    {{range .Hits}}
+    <li>{{.Title}} <span class="muted small">{{.Meta}}</span>
+      {{if .ID}}<form method="post" action="/folders/add-library" class="inline">{{template "csrf" $.CSRF}}<input type="hidden" name="folder" value="{{$.Data.Path}}"><input type="hidden" name="anilist_id" value="{{.ID}}"><button class="primary" type="submit">Add as library-only and map</button></form>
+      {{else}}<span class="muted small">No AniList ID known for this show.</span>{{end}}</li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{end}}
+</section>
+{{else}}
+<h1>Pin release</h1>
+<p>Always identify <span class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.Hash}}</code>{{end}}</span> as the series you choose. A pin beats every other identification.</p>
+<form method="post" action="/releases/pin" class="stack">
+  {{template "csrf" $.CSRF}}
+  <input type="hidden" name="infohash" value="{{.Hash}}">
+  <label>Series
+    <select name="series" required>
+      <option value="">Choose…</option>
+      {{range .Options}}<option value="{{.ID}}">{{.Title}}</option>{{end}}
+    </select>
+  </label>
+  <div class="actions"><button class="primary" type="submit">Pin release</button></div>
+</form>
+{{end}}
+{{end}}
+{{end}}
+{{template "base" .}}

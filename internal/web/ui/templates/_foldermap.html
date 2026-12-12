@@ -1,0 +1,18 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* The folder-mapping controls of a series, shared by the fix page and the Settings tab. The argument is the
+     page data (.S the series, .Unmapped the folders no series maps to); the page supplies the form and its csrf field. */}}
+{{define "foldermap"}}
+{{$s := .S}}
+{{if .Unmapped}}
+<label>Folder not matched to a show
+  <select name="folder"{{fieldattr .Folder.Errs "folder"}}>
+    <option value="">Choose…</option>
+    {{range .Unmapped}}<option value="{{.Path}}"{{if or (eq .Path $.Folder.Chosen) (and (not $.Folder.Chosen) (eq .Suggestion $s.ID))}} selected{{end}}>{{.Path}}{{if eq .Suggestion $s.ID}} (best guess){{end}}</option>{{end}}
+  </select>
+  {{fielderr .Folder.Errs "folder"}}
+</label>
+{{end}}
+<label>or a folder under the library root <input name="custom" placeholder="e.g. Show Name" autocomplete="off" value="{{.Folder.Custom}}"{{fieldattr .Folder.Errs "custom"}}>
+  {{fielderr .Folder.Errs "custom"}}</label>
+<div class="actions"><button class="primary" type="submit" name="action" value="map">Use this folder</button></div>
+{{end}}

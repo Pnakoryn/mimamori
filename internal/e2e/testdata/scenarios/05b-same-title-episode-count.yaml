@@ -1,0 +1,38 @@
+name: a tied folder name is settled by the episode count
+description: >
+  "The Devil is a Part-Timer!" (13 episodes) and "The Devil is a Part-Timer!!" (12) are the
+  same title without punctuation, and the folder has neither "!". Its files name neither
+  season either ("Hataraku Maou-sama - 13"), but episode 13 only exists in season 1, so the
+  folder is season 1. The "!!" release in the feed is season 2's.
+config:
+  groups: [SubsPlease]
+anilist:
+  - {id: 15809, progress: 13}
+  - {id: 130592}
+library:
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 01 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 02 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 03 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 04 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 05 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 06 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 07 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 08 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 09 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 10 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 11 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 12 [1080p].mkv"
+  - "The Devil is a Part-Timer/[Erai-raws] Hataraku Maou-sama - 13 [1080p].mkv"
+feeds:
+  - {title: "[SubsPlease] Hataraku Maou-sama!! - 05 (1080p) [ABCD1234].mkv"}
+steps:
+  - dry_run: true
+    expect:
+      inventory:
+        15809: "1-13"
+      unknown: []
+      attention: {}
+      picks:
+        - {series: 130592, episodes: "5", release: "Maou-sama!! - 05"}
+      unresolved:
+        - {series: 130592, episodes: "1-4,6-12"}

@@ -1,0 +1,478 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Lists and the other connection pages. "conncard" is one integration, built by connectionCards from the adapter
+     declarations; the setup wizard embeds the same card. The card is the template's dot, so $ is the card. */}}
+
+{{define "connret"}}{{if .Return}}<input type="hidden" name="return" value="{{.Return}}">{{end}}{{end}}
+
+{{/* The result of a test: the hint in words first, every check in a collapsed block (template "checks"). */}}
+{{define "conntest"}}{{with .Test}}{{template "checks" (checks .Results)}}{{end}}{{end}}
+
+{{define "conntest_fragment"}}{{with .Data}}{{template "conntest" .}}{{end}}{{end}}
+
+{{define "conncard"}}
+<section class="panel" id="{{.ID}}">
+  <h3>{{.Title}} <span class="badge {{.Tone}}">{{.Status}}</span></h3>
+  <p class="muted small">{{.KindLabel}}{{with .Detail}} · <code>{{.}}</code>{{end}}</p>
+  {{if .Missing}}<p>Still needed: {{range $i, $m := .Missing}}{{if $i}}, {{end}}{{$m}}{{end}}.</p>{{end}}
+
+  {{if eq .Form "qbit"}}
+  <form method="post" action="{{.Action}}#{{.ID}}" class="inline-form">
+    {{template "csrf" .CSRF}}{{template "connret" .}}<input type="hidden" name="group" value="{{.Group}}">
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <label>Address of the web interface <input name="qbittorrent_url" value="{{.Conn.QBitURL}}" placeholder="http://10.0.0.50:8080" inputmode="url" spellcheck="false" autocomplete="off"{{fieldattr .Errs "qbittorrent_url"}}>{{fielderr .Errs "qbittorrent_url"}}</label>
+    <label>User name <input name="qbittorrent_username" value="{{.Conn.QBitUsername}}" autocomplete="off" spellcheck="false"></label>
+    <label>Password <input type="password" name="qbittorrent_password" autocomplete="new-password" placeholder="leave empty to keep it"{{fieldattr .Errs "qbittorrent_password"}}>{{fielderr .Errs "qbittorrent_password"}}</label>
+    <label>Category <input name="qbittorrent_category" value="{{.Category}}" autocomplete="off" spellcheck="false"> <span class="muted small">applies after a restart</span></label>
+    <fieldset>
+      <legend>Folder mapping <span class="muted small">(applies after a restart)</span></legend>
+      {{range $i, $m := .MapRows}}
+      <div class="inline-form">
+        <label>Here <input name="path_local" value="{{$m.Local}}" spellcheck="false" autocomplete="off"{{if and $m.Remote (not $m.Local)}}{{fieldattr $.Errs "path_map"}}{{end}}></label>
+        <label>For the client <input name="path_remote" value="{{$m.Remote}}" spellcheck="false" autocomplete="off"{{if and $m.Local (not $m.Remote)}}{{fieldattr $.Errs "path_map"}}{{end}}></label>
+        <button type="submit" name="remove_row" value="{{$i}}" formnovalidate>Remove</button>
+      </div>
+      {{end}}
+      <button type="submit" name="add_row" value="1" formnovalidate>Add a row</button>
+      {{fielderr .Errs "path_map"}}
+    </fieldset>
+    <div class="actions"><button class="primary" type="submit">Save and test</button></div>
+  </form>
+  {{end}}
+
+  {{with .Jelly}}{{template "jellyfinform" .}}{{end}}
+
+  {{with .Builtin}}
+  {{/* The built-in client's options: the folder applies at once, the rest after a restart. */}}
+  <form method="post" action="/settings/connections/builtin#{{$.ID}}" class="inline-form">
+    {{template "csrf" .CSRF}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    <label>Download folder <input name="download_dir" value="{{.Folder}}" placeholder="empty: straight into the library" spellcheck="false" autocomplete="off"{{fieldattr .Errs "download_dir"}}>{{fielderr .Errs "download_dir"}}</label>
+    <label>Listen port <input name="listen_port" value="{{.Port}}" placeholder="6881" inputmode="numeric" autocomplete="off"{{fieldattr .Errs "listen_port"}}> <span class="muted small">applies after a restart</span>{{fielderr .Errs "listen_port"}}</label>
+    <label>Download limit per second <input name="download_limit" value="{{.Down}}" placeholder="0: no limit" spellcheck="false" autocomplete="off"{{fieldattr .Errs "download_limit"}}> <span class="muted small">e.g. 5MiB; applies after a restart</span>{{fielderr .Errs "download_limit"}}</label>
+    <label>Upload limit per second <input name="upload_limit" value="{{.Up}}" placeholder="0: no limit" spellcheck="false" autocomplete="off"{{fieldattr .Errs "upload_limit"}}> <span class="muted small">e.g. 500KiB; applies after a restart</span>{{fielderr .Errs "upload_limit"}}</label>
+    <label>Proxy <input name="proxy" value="{{.Proxy}}" placeholder="socks5://host:1080" inputmode="url" spellcheck="false" autocomplete="off"{{fieldattr .Errs "proxy"}}> <span class="muted small">empty: direct; applies after a restart</span>{{fielderr .Errs "proxy"}}</label>
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{with .Restart}}<p id="builtin-restart">Not in force yet: the built-in client's settings apply after a restart.</p>
+  {{if .CanRestart}}<details class="confirm"><summary>Restart now</summary>{{template "restartform" .}}</details>{{end}}{{end}}
+  {{end}}
+
+  {{with .Generic}}
+  <details{{if .Open}} open{{end}}><summary>Edit</summary>{{template "integrationform" .}}</details>
+  {{end}}
+  {{with .Restart}}<p>Not in force yet: the saved settings apply after a restart.</p>
+  <details class="confirm"><summary>Restart now</summary>{{template "restartform" .}}</details>{{end}}
+
+  {{if .Writable}}
+  {{if .Connected}}<p>This account can add shows to your list.{{if .IsTarget}} <span class="badge ok">follow target</span>{{end}}</p>{{end}}
+  {{if and (gt (len .Targets) 1) (not .Return)}}
+  <form method="post" action="/settings/connections/follow-target" class="inline-form">
+    {{template "csrf" .CSRF}}
+    <label>Follow target <select name="account">
+      <option value="">none</option>
+      {{$cur := .Target}}{{range .Targets}}<option{{if eq . $cur}} selected{{end}}>{{.}}</option>{{end}}
+    </select></label>
+    <button type="submit">Save</button>
+  </form>
+  {{end}}
+  {{end}}
+
+  {{if and .Rows (ne .Form "anilist")}}
+  <table class="stack-sm">
+    <thead><tr><th>Credential</th><th>Status</th><th>Change</th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr>
+      <td data-label="Credential">{{.Label}}{{if .Help}}<br><span class="muted small">{{.Help}}</span>{{end}}</td>
+      <td data-label="Status">
+        {{if .Set}}<span class="badge ok">set</span>{{else if .Required}}<span class="badge bad">required, not set</span>{{else}}<span class="badge">not set</span>{{end}}
+        {{if .Where}}<span class="muted small">{{.Where}}</span>{{end}}
+        {{if and .UpdatedAt (not .ReadOnly)}}<br><span class="muted small">changed {{ago .UpdatedAt.UTC}} by {{.UpdatedBy}}</span>{{end}}
+        {{if .Unreadable}}<br><span class="bad-text small">stored, but it cannot be decrypted with this secret.key: set it again</span>{{end}}
+        {{if and .ReadOnly .Stored}}<br><span class="muted small">a value stored here is not used</span>{{end}}
+        {{with .OAuth}}{{if .Connected}}<br><span class="muted small">{{if .Expired}}<strong class="bad-text">the token expired {{.Expires}}</strong>{{else if .Expires}}token expires {{.Expires}} ({{.ExpiresAt}}){{else}}the token does not expire{{end}}{{if .Refreshable}}; refreshed automatically{{end}}</span>{{end}}{{end}}
+      </td>
+      <td data-label="Change">
+        {{if .ReadOnly}}<span class="muted small">set by the configuration</span>
+        {{else if .OAuth}}{{$k := .Key}}{{$stored := .Stored}}{{$label := .Label}}{{with .OAuth}}
+          {{if .Missing}}<p class="muted small">{{.Missing}}</p>{{end}}
+          {{if .Code}}{{if not .Missing}}
+          <form method="post" action="/settings/credentials/{{$k}}/oauth/start" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}
+            <button type="submit">{{if .Connected}}Connect again{{else}}Connect in the browser{{end}}</button></form>
+          <p class="muted small">Register <code>{{.Redirect}}</code> as the redirect address of the API client.</p>
+          <form method="post" action="/settings/credentials/{{$k}}/oauth/paste" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}
+            <input type="hidden" name="flow" value="code">
+            <label class="sr-only" for="c-{{$k}}">Code or address</label>
+            <input id="c-{{$k}}" type="password" name="value" autocomplete="off" spellcheck="false" required placeholder="paste the code or the address it ended on">
+            <button type="submit">Use code</button></form>
+          {{end}}{{end}}
+          {{if and .Pin (not $.Save)}}
+          <form method="post" action="/settings/credentials/{{$k}}/oauth/paste" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}
+            <input type="hidden" name="flow" value="pin">
+            <label class="sr-only" for="p-{{$k}}">{{$label}}</label>
+            <input id="p-{{$k}}" type="password" name="value" autocomplete="new-password" spellcheck="false" required placeholder="paste the token">
+            <button type="submit">Save token</button></form>
+          {{end}}
+          {{if .Password}}
+          <form method="post" action="/settings/credentials/{{$k}}/oauth/password" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}
+            <label class="sr-only" for="u-{{$k}}">User name or e-mail for {{$label}}</label>
+            <input id="u-{{$k}}" name="username" autocomplete="username" spellcheck="false" required placeholder="user name or e-mail">
+            <label class="sr-only" for="pw-{{$k}}">Password for {{$label}}</label>
+            <input id="pw-{{$k}}" type="password" name="password" autocomplete="current-password" required placeholder="password (not kept)">
+            <button type="submit">Sign in</button></form>
+          {{end}}
+          {{if .Refreshable}}<form method="post" action="/settings/credentials/{{$k}}/oauth/refresh" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}<button type="submit">Refresh now</button></form>{{end}}
+          {{if $stored}}<details class="danger"><summary>Disconnect</summary><form method="post" action="/settings/credentials/{{$k}}/clear" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}<span>Deletes the stored {{$label}} token. Features that use it stop working until you connect again; connecting again is possible at any time.</span><button class="danger" type="submit">Disconnect {{$label}}</button></form></details>{{end}}
+        {{end}}
+        {{else if $.Save}}<span class="muted small">in the form below</span>
+        {{if and .Stored (not $.Return)}}<details class="danger"><summary>Clear</summary><form method="post" action="/settings/credentials/{{.Key}}/clear" class="inline-form">{{template "csrf" $.CSRF}}<span>Deletes the stored value of {{.Label}}. You have to enter it again to use it; it cannot be recovered here.</span><button class="danger" type="submit">Clear {{.Label}}</button></form></details>{{end}}
+        {{else if and $.Return (eq $.Form "qbit")}}<span class="muted small">in the form above</span>
+        {{else if not $.NoStore}}
+        <form method="post" action="/settings/credentials/{{.Key}}" class="inline-form">
+          {{template "csrf" $.CSRF}}{{template "connret" $}}
+          <label class="sr-only" for="v-{{.Key}}">{{.Label}}</label>
+          <input id="v-{{.Key}}" type="password" name="value" autocomplete="new-password" spellcheck="false" required
+            placeholder="{{if .Set}}enter a new value{{else}}enter the value{{end}}">
+          <button type="submit">{{if .Set}}Replace{{else}}Save{{end}}</button>
+        </form>
+        {{if .Stored}}<details class="danger"><summary>Clear</summary><form method="post" action="/settings/credentials/{{.Key}}/clear" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}<span>Deletes the stored value of {{.Label}}. You have to enter it again to use it; it cannot be recovered here.</span><button class="danger" type="submit">Clear {{.Label}}</button></form></details>{{end}}
+        {{end}}
+      </td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+
+  {{if .Save}}
+  {{/* One form and one Save for the card: in the wizard it tests as well (setupCard); the
+       notifications card on Connections adds its events (formNotifyEvents). */}}
+  <form method="post" action="{{.Save}}#{{.ID}}" class="inline-form">
+    {{template "csrf" .CSRF}}<input type="hidden" name="group" value="{{.Group}}">
+    {{range .Fields}}
+    <label>{{.Label}} <input type="password" name="{{.Key}}" autocomplete="new-password" spellcheck="false"
+      placeholder="{{if .Set}}leave empty to keep it{{else if .OAuth}}paste the token{{else}}enter the value{{end}}"></label>
+    {{end}}
+    {{if .Notify}}
+    <fieldset>
+      <legend>Send a notification when</legend>
+      {{range .Notify}}<label class="check"><input type="checkbox" name="{{.Key}}" value="1"{{if .On}} checked{{end}}> {{.Label}}</label>
+      {{end}}
+    </fieldset>
+    {{end}}
+    <div class="actions"><button class="primary" type="submit">{{with .SaveLabel}}{{.}}{{else}}{{if .CanTest}}Save and test{{else}}Save{{end}}{{end}}</button></div>
+  </form>
+  {{end}}
+
+  {{with .AniList}}
+  {{if .Source}}
+  <dl class="data">
+    <dt>Account</dt><dd>{{if .User}}{{.User}} <span class="muted">(id {{.UserID}})</span>{{else}}<span class="muted">not recorded; Save checks the token</span>{{end}}</dd>
+    <dt>Token from</dt><dd>{{if eq .Source "config"}}{{.Origin}}; it takes precedence and cannot be replaced here{{else}}the encrypted secret store{{end}}</dd>
+    {{with .SavedAt}}<dt>Saved</dt><dd>{{ago .}}</dd>{{end}}
+    <dt>Expires</dt><dd>{{if .ExpiresAt}}{{ts .ExpiresAt.UTC}} <span class="muted">({{until .ExpiresAt.UTC}})</span>{{if .Expired}} — <strong class="bad-text">the token expired, connect again</strong>{{end}}{{else}}<span class="muted">unknown</span>{{end}}</dd>
+  </dl>
+  {{if eq .Source "stored"}}
+  <details class="danger"><summary>Disconnect AniList</summary><form method="post" action="/settings/anilist/disconnect" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}<span>Deletes the stored AniList token. Your list is no longer read or updated until you connect again, which is possible at any time.</span><button class="danger" type="submit">Disconnect AniList</button></form></details>
+  {{end}}
+  {{end}}
+  {{end}}
+  {{if eq .Form "anilist"}}
+  {{/* One Save: the client id, the client secret and a pasted token, verified with AniList. */}}
+  {{if ne .AniList.Source "config"}}
+  <h4>Connect by pasting a token{{if not .AniList.CallbackURL}} <span class="muted">(recommended)</span>{{end}}</h4>
+  <ol>
+    <li>At <code>anilist.co/settings/developer</code> create an API client with the redirect URL <code>{{.AniList.RegisterPin}}</code> and enter its id below.</li>
+    <li>{{if .AniList.PinURL}}<a href="{{.AniList.PinURL}}" rel="noreferrer noopener" target="_blank">Open AniList and authorize the app</a>. AniList shows a long token.{{else}}Once the id is saved, an authorize link appears here; AniList then shows a long token.{{end}}</li>
+    <li>Paste it below.</li>
+  </ol>
+  {{end}}
+  <form method="post" action="/settings/anilist#{{.ID}}" class="inline-form">
+    {{template "csrf" .CSRF}}{{template "connret" .}}
+    {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+    {{$f := firstErr .Errs "anilist_client_id" "anilist_client_secret" "anilist_token"}}
+    <label>API client id {{if .AniList.CallbackURL}}<span class="muted small">(Connect with AniList: an API client with the redirect URL <code>{{.AniList.CallbackURL}}</code>; pasting a token: one with <code>{{.AniList.RegisterPin}}</code>)</span> {{else if ne .AniList.Source "config"}}<span class="muted small">(an API client with the redirect URL <code>{{.AniList.RegisterPin}}</code>)</span> {{end}}<input name="anilist_client_id" value="{{.Conn.AniListClientID}}" inputmode="numeric" spellcheck="false" autocomplete="off"{{fieldattr .Errs "anilist_client_id"}}{{focus $f "anilist_client_id"}}>{{fielderr .Errs "anilist_client_id"}}</label>
+    {{range .Rows}}{{if eq .Key "anilist.client_secret"}}
+    {{if .ReadOnly}}<p class="muted small">Client secret: set by the configuration{{with .Where}} ({{.}}){{end}}.</p>
+    {{else if not $.NoStore}}<label>API client secret <span class="muted small">(only for Connect with AniList)</span> <input type="password" name="anilist_client_secret" autocomplete="new-password" spellcheck="false" placeholder="{{if .Set}}leave empty to keep it{{else}}not set{{end}}"{{fieldattr $.Errs "anilist_client_secret"}}{{focus $f "anilist_client_secret"}}>{{fielderr $.Errs "anilist_client_secret"}}</label>{{end}}
+    {{end}}{{end}}
+    {{if ne .AniList.Source "config"}}<label>Token <input type="password" name="anilist_token" autocomplete="off" spellcheck="false" placeholder="{{if .AniList.Source}}leave empty to keep it{{else}}paste the token{{end}}"{{fieldattr .Errs "anilist_token"}}{{focus $f "anilist_token"}}>{{fielderr .Errs "anilist_token"}}</label>{{end}}
+    <div class="actions"><button class="primary" type="submit">Save</button></div>
+  </form>
+  {{with .AniList}}
+  {{if ne .Source "config"}}
+  <details>
+    <summary>Other ways to connect{{if .CallbackURL}} <span class="muted">(recommended: Connect with AniList)</span>{{end}}</summary>
+    <p class="muted">If the API client is registered with the callback URL of this service instead of the pin URL, AniList sends your browser back here with a code. A local address such as <code>http://10.0.0.5:8085</code> works.</p>
+    {{if .CallbackURL}}<p>Register this redirect URL with the API client: <code>{{.CallbackURL}}</code></p>{{end}}
+    {{if .CodeFlow}}
+    <form method="post" action="/settings/anilist/connect" class="inline-form">{{template "csrf" $.CSRF}}{{template "connret" $}}<button type="submit">Connect with AniList</button></form>
+    {{else}}<p class="muted">Still missing for this: {{range $i, $k := .CodeMissing}}{{if $i}}, {{end}}{{$k}}{{end}} (the client secret goes in the form above).</p>{{end}}
+  </details>
+  {{end}}
+  {{end}}
+  {{end}}
+
+  {{if and .PathMap (ne .Form "qbit")}}
+  <p class="muted small">Folders on both sides (the <code>qbittorrent.path_map</code> setting):
+    {{range .PathMap}}<code>{{.Local}}</code> here is <code>{{.Remote}}</code> for the client. {{end}}</p>
+  {{end}}
+  {{with .Note}}<p class="muted small">{{.}}</p>{{end}}
+  {{if and .CanTest (ne .Form "anilist") (not (and .Save .Return))}}
+  <form method="post" action="/settings/connections/test/{{.Group}}" class="inline-form">
+    {{template "csrf" .CSRF}}
+    <button type="submit" hx-post="/settings/connections/test/{{.Group}}" hx-disabled-elt="this" hx-target="#test-{{.ID}}" hx-swap="innerHTML">{{.TestLabel}}</button>
+  </form>
+  {{end}}
+  <div id="test-{{.ID}}" aria-live="polite">{{template "conntest" .}}</div>
+  {{with .RemoveText}}
+  <details class="danger"><summary>Remove</summary>
+    <form method="post" action="/settings/connections/integrations/{{$.Group}}/remove" class="inline-form">
+      {{template "csrf" $.CSRF}}<input type="hidden" name="group" value="{{$.Group}}">
+      <span>{{.}}</span>
+      <button class="danger" type="submit">Remove {{$.Title}}</button>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}
+
+{{/* The generic form of an integration (integration_form.go), built from the fields and
+     credentials its adapter declares: an add from the Add menu, or the edit on its card.
+     Argument: *integrationForm. */}}
+{{define "integrationform"}}
+<form method="post" action="{{.Action}}#{{.Anchor}}" class="stack narrow-form">
+  {{template "csrf" .CSRF}}{{if .Return}}<input type="hidden" name="return" value="{{.Return}}">{{end}}
+  <input type="hidden" name="kind" value="{{.Kind}}">
+  <input type="hidden" name="type" value="{{.Type}}">
+  {{with .Group}}<input type="hidden" name="group" value="{{.}}">{{end}}
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Busy}}{{template "clientbusy" .}}{{end}}
+  {{if .NameField}}
+  <div><label>Name <input name="name" value="{{.Name}}" spellcheck="false" autocomplete="off"{{if .NameRequired}} required{{else}} placeholder="{{.Type}}"{{end}}{{fieldattr .Errs "name"}}>
+    <span class="hint">{{if .NameRequired}}{{.Title}} is set up already: give this one a name of its own.{{else}}Empty: {{.Type}}.{{end}} Lower-case letters, digits and _.</span>{{fielderr .Errs "name"}}</label></div>
+  {{end}}
+  {{range .Fields}}
+  {{if eq .Kind "path_map"}}{{$k := .Key}}
+  <fieldset{{fieldattr $.Errs .Key}}>
+    <legend>{{.Label}}{{with .Help}} <span class="muted small">{{.}}</span>{{end}}</legend>
+    {{range .Rows}}
+    <div class="inline-form">
+      <label>Here <input name="{{$k}}_local" value="{{.Local}}" spellcheck="false" autocomplete="off"></label>
+      <label>For {{$.Title}} <input name="{{$k}}_remote" value="{{.Remote}}" spellcheck="false" autocomplete="off"></label>
+    </div>
+    {{end}}
+    {{fielderr $.Errs .Key}}
+  </fieldset>
+  {{else}}
+  <div><label>{{.Label}} <input name="{{.Key}}" value="{{.Value}}"{{if eq .Kind "url"}} inputmode="url"{{end}} spellcheck="false" autocomplete="off"{{if .Required}} required{{end}}{{fieldattr $.Errs .Key}}>
+    {{with .Help}}<span class="hint">{{.}}</span>{{end}}{{fielderr $.Errs .Key}}</label></div>
+  {{end}}
+  {{end}}
+  {{range .Creds}}
+  <div><label>{{.Label}} <input type="password" name="{{.Key}}" autocomplete="new-password" spellcheck="false"{{if $.Edit}} placeholder="leave empty to keep it"{{end}}{{fieldattr $.Errs .Key}}>
+    {{with .Help}}<span class="hint">{{.}}</span>{{end}}{{fielderr $.Errs .Key}}</label></div>
+  {{end}}
+  <div class="actions"><button class="primary" type="submit">Save and test</button></div>
+</form>
+{{end}}
+
+{{/* One entry of an Add menu: the generic form of its type in a collapsed block, or, for a type
+     with a form of its own, its name and the credentials it asks for. Argument: addItem. */}}
+{{define "connadditem"}}
+<li>{{with .Form}}
+  <details id="{{.Anchor}}"{{if .Open}} open{{end}}><summary>Add {{$.Title}}</summary>
+    {{with $.Note}}<p class="muted small">{{.}}</p>{{end}}
+    {{template "integrationform" .}}
+  </details>
+  {{else}}<strong>{{.Title}}</strong>{{with .Note}} <span class="muted">{{.}}</span>{{end}}{{if .Creds}} <span class="muted small">It asks for: {{join .Creds ", "}}.</span>{{end}}
+  {{with .Switch}}{{template "clientswitch" .}}{{end}}{{end}}</li>
+{{end}}
+
+{{/* The "Switch to" form of a client type with a card of its own (client_switch.go).
+     Argument: *clientSwitchForm. */}}
+{{define "clientswitch"}}
+<form method="post" action="/settings/connections/client#switch-{{.Type}}" id="switch-{{.Type}}" class="stack">
+  {{template "csrf" .CSRF}}
+  <input type="hidden" name="client" value="{{.Type}}">
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Busy}}{{template "clientbusy" .}}{{end}}
+  <div class="actions"><button type="submit">Switch to {{.Title}}</button></div>
+</form>
+{{end}}
+
+{{/* The downloads still running in the current client, under a refused switch. Argument:
+     *clientBusy. */}}
+{{define "clientbusy"}}
+<ul>
+  {{range .Rows}}<li>{{if .SeriesID}}<a href="/series/{{.SeriesID}}">{{.Series}}</a>{{else}}{{.Series}}{{end}}{{with .Eps}}, {{.}}{{end}}</li>{{end}}
+</ul>
+<p><a href="/downloads">Open the Downloads page</a></p>
+{{end}}
+
+{{/* The Jellyfin instance (jellyfin_card.go): URL, user and folder mapping, applied after a restart.
+     Argument: *jellyfinView. The API key is a credential row of the card. */}}
+{{define "jellyfinform"}}
+<form method="post" action="/settings/connections/jellyfin#{{.Anchor}}" class="inline-form">
+  {{template "csrf" .CSRF}}
+  <input type="hidden" name="name" value="{{.Name}}">
+  {{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Msg}}<p class="alert ok">{{icon "check"}}{{.}}</p>{{end}}
+  <label>Address of the server <input name="url" value="{{.URL}}" placeholder="http://10.0.0.60:8096" inputmode="url" spellcheck="false" autocomplete="off"{{fieldattr .Errs "url"}}>{{fielderr .Errs "url"}}</label>
+  <label>User <input name="user" value="{{.User}}" autocomplete="off" spellcheck="false"> <span class="muted small">whose played episodes raise your AniList progress; empty turns it off</span></label>
+  <fieldset{{fieldattr .Errs "path_map"}}>
+    <legend>Folder mapping <span class="muted small">(only when Jellyfin sees other paths)</span></legend>
+    {{range .Rows}}
+    <div class="inline-form">
+      <label>Here <input name="local" value="{{.Local}}" spellcheck="false" autocomplete="off"></label>
+      <label>For Jellyfin <input name="remote" value="{{.Remote}}" spellcheck="false" autocomplete="off"></label>
+    </div>
+    {{end}}
+    {{fielderr .Errs "path_map"}}
+  </fieldset>
+  <div class="actions"><button class="primary" type="submit">{{if .Configured}}Save and test{{else}}Add Jellyfin{{end}}</button>
+    <span class="muted small">applies after a restart</span></div>
+</form>
+{{template "conntest" .}}
+{{if .Configured}}
+<details class="danger"><summary>Remove Jellyfin</summary>
+  <form method="post" action="/settings/connections/jellyfin/remove" class="inline-form">
+    {{template "csrf" .CSRF}}
+    <input type="hidden" name="name" value="{{.Name}}">
+    <span>Removes the Jellyfin connection and its API key. The library refresh and the progress sync stop after a restart.</span>
+    <button class="danger" type="submit">Remove Jellyfin</button>
+  </form>
+</details>
+{{end}}
+{{end}}
+
+{{define "srcresult"}}
+  {{with .Err}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+  {{with .Msg}}<p class="alert ok">{{icon "check"}}{{.}}</p>{{end}}
+  {{template "conntest" .}}{{end}}
+
+{{/* Release sources: one panel and one Save per source, on Settings, Release sources.
+     Argument: sourcesCard. */}}
+{{define "sourcesform"}}
+  <section class="panel" id="c-sources-nyaa">
+    <h2>nyaa <span class="badge ok">always on</span></h2>
+    <p class="muted small">The primary source: every search that SubsPlease does not answer goes here.</p>
+    {{$e := .ErrsFor "nyaa"}}
+    <form method="post" action="/settings/connections/sources/nyaa#c-sources-nyaa" class="stack narrow-form">
+      {{template "csrf" .CSRF}}
+      {{with index $e ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <div><label>Address <input name="base_url" value="{{.Nyaa.BaseURL}}" placeholder="https://nyaa.si" inputmode="url" spellcheck="false" autocomplete="off" required{{fieldattr $e "base_url"}}>
+        <span class="hint">A mirror's address works too.</span>{{fielderr $e "base_url"}}</label></div>
+      <div><label>Pause between requests <input name="min_interval" value="{{.Nyaa.MinInterval}}" placeholder="3s" spellcheck="false" autocomplete="off" required{{fieldattr $e "min_interval"}}>
+        <span class="hint">A duration such as 3s. Raise it if nyaa shows a protection page.</span>{{fielderr $e "min_interval"}}</label></div>
+      <div><label>Filter <select name="filter"{{fieldattr $e "filter"}}>
+        {{$f := .Nyaa.Filter}}{{range .Filters}}<option value="{{.Value}}"{{if eq .Value $f}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>{{fielderr $e "filter"}}</label></div>
+      <div><label>Category <input name="category" value="{{.Nyaa.Category}}" placeholder="1_2" spellcheck="false" autocomplete="off" required{{fieldattr $e "category"}}>
+        <span class="hint">The nyaa category searched, e.g. 1_2 for English-translated anime.</span>{{fielderr $e "category"}}</label></div>
+      <div class="actions"><button class="primary" type="submit">Save and test</button></div>
+    </form>
+    {{if eq .Target "nyaa"}}{{template "srcresult" .}}{{end}}
+  </section>
+
+  <section class="panel" id="c-sources-subsplease">
+    <h2>SubsPlease <span class="badge {{if .SubsPlease}}ok{{end}}">{{if .SubsPlease}}on{{else}}off{{end}}</span></h2>
+    <form method="post" action="/settings/connections/sources/subsplease#c-sources-subsplease" class="inline-form">
+      {{template "csrf" .CSRF}}
+      <label class="check"><input type="checkbox" name="enabled" value="1"{{if .SubsPlease}} checked{{end}}> Use SubsPlease</label>
+      <label>Position <input type="number" name="position" min="1" value="{{.SubsPleasePos}}"> <span class="muted small">among the sources listed here (applies after a restart)</span></label>
+      <div class="actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+    {{if .Unmatched}}<p class="small" id="schedule-unmatched">Not matched in SubsPlease's schedule: {{join .Unmatched ", "}}. <span class="muted">If one is a series you follow, lock the series by hand on its page.</span></p>{{end}}
+    {{if eq $.Target "subsplease"}}{{template "srcresult" $}}{{end}}
+  </section>
+
+  <section class="panel" id="c-sources-animetosho">
+    <h2>AnimeTosho <span class="badge {{if .AnimeTosho}}ok{{end}}">{{if .AnimeTosho}}on{{else}}off{{end}}</span></h2>
+    {{$e := .ErrsFor "animetosho"}}
+    <form method="post" action="/settings/connections/sources/animetosho#c-sources-animetosho" class="inline-form">
+      {{template "csrf" .CSRF}}
+      {{with index $e ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <label class="check"><input type="checkbox" name="enabled" value="1"{{if .ATChecked}} checked{{end}}> Use AnimeTosho as the fallback <span class="muted small">(applies after a restart)</span></label>
+      <label>Address <input name="base_url" value="{{.ATBaseURL}}" placeholder="https://animetosho.org" inputmode="url" spellcheck="false" autocomplete="off" required{{fieldattr $e "base_url"}}>{{fielderr $e "base_url"}}</label>
+      <label>Pause between requests <input name="min_interval" value="{{.ATMinInterval}}" placeholder="5s" spellcheck="false" autocomplete="off" required{{fieldattr $e "min_interval"}}>{{fielderr $e "min_interval"}}</label>
+      <div class="actions"><button class="primary" type="submit">Save and test</button></div>
+    </form>
+    {{if eq $.Target "animetosho"}}{{template "srcresult" $}}{{end}}
+  </section>
+
+  {{range .Torznab}}
+  <section class="panel" id="c-sources-torznab-{{.Name}}">
+    <h2>{{.Name}} <span class="muted small">Torznab</span></h2>
+    <form method="post" action="/settings/connections/sources/torznab#c-sources-torznab-{{.Name}}" class="inline-form">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="orig" value="{{.Name}}">
+      {{$e := $.ErrsFor (print "torznab:" .Name)}}
+      {{with index $e ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <label>URL <input name="url" value="{{.URL}}" inputmode="url" spellcheck="false" autocomplete="off" required{{fieldattr $e "url"}}>{{fielderr $e "url"}}</label>
+      <label>Categories <input name="categories" value="{{.Categories}}" placeholder="5070, 5000" spellcheck="false" autocomplete="off"{{fieldattr $e "categories"}}>{{fielderr $e "categories"}}</label>
+      <label>API key <input type="password" name="api_key" autocomplete="new-password" placeholder="leave empty to keep it"{{fieldattr $e "api_key"}}>{{fielderr $e "api_key"}}</label>
+      <label>Position <input type="number" name="position" min="1" value="{{.Position}}"></label>
+      <div class="actions"><button class="primary" type="submit">Save and test</button></div>
+    </form>
+    <details class="danger"><summary>Remove {{.Name}}</summary>
+      <form method="post" action="/settings/connections/sources/torznab#c-sources-torznab-{{.Name}}" class="inline-form">
+        {{template "csrf" $.CSRF}}
+        <input type="hidden" name="orig" value="{{.Name}}">
+        <span>Deletes the indexer {{.Name}} and its API key. Searches no longer use it. You can add it again, but you need its URL and key.</span>
+        <button class="danger" type="submit" name="remove" value="1" formnovalidate>Remove indexer {{.Name}}</button>
+      </form>
+    </details>
+    {{if eq $.Target (print "torznab:" .Name)}}{{template "srcresult" $}}{{end}}
+  </section>
+  {{end}}
+
+  <section class="panel" id="c-sources-torznab-new">
+    <h2>Add a Torznab instance</h2>
+    <form method="post" action="/settings/connections/sources/torznab#c-sources-torznab-new" class="inline-form">
+      {{template "csrf" .CSRF}}
+      {{$e := .ErrsFor "torznab:"}}
+      {{with index $e ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+      <label>Name <input name="name" value="{{.New.Name}}" placeholder="prowlarr" spellcheck="false" autocomplete="off" required{{fieldattr $e "name"}}>{{fielderr $e "name"}}</label>
+      <label>URL <input name="url" value="{{.New.URL}}" placeholder="http://10.0.0.5:9696/1/api" inputmode="url" spellcheck="false" autocomplete="off" required{{fieldattr $e "url"}}>{{fielderr $e "url"}}</label>
+      <label>Categories <input name="categories" value="{{.New.Categories}}" placeholder="5070, 5000" spellcheck="false" autocomplete="off"{{fieldattr $e "categories"}}>{{fielderr $e "categories"}}</label>
+      <label>API key <input type="password" name="api_key" autocomplete="new-password"{{fieldattr $e "api_key"}}>{{fielderr $e "api_key"}}</label>
+      <div class="actions"><button class="primary" type="submit">Add and test</button></div>
+    </form>
+    {{if eq $.Target "torznab:"}}{{template "srcresult" $}}{{end}}
+  </section>
+{{end}}
+
+{{/* The "Add" menu: the generic form of each type. Argument: []addGroup. */}}
+{{define "connadd"}}
+<details class="panel" id="add">
+  <summary><strong>Add an integration</strong></summary>
+  {{template "connaddbody" .}}
+</details>
+{{end}}
+
+{{/* The body of the "Add" menu: Connections heads it with an h2, the wizard step with its own. */}}
+{{/* The collapsed section of the frozen integrations (docs/adr/0006-simple-to-run.md §6) on Overview and Lists. Argument: a connSection. */}}
+{{define "moreintegrations"}}
+<details class="panel" id="more-integrations">
+  <summary><h2>{{.Title}}</h2></summary>
+  <p class="muted">These integrations are kept and still work, but they are not actively developed:
+    they get no new features, and an upstream change that breaks one removes it. Each one set up
+    has its card here; the ones below can be added.</p>
+  {{range .Cards}}{{template "conncard" .}}{{end}}
+  {{if .Add}}
+  <ul class="plain">
+    {{range .Add}}{{range .Items}}{{template "connadditem" .}}{{end}}{{end}}
+  </ul>
+  {{end}}
+</details>
+{{end}}
+
+{{define "connaddbody"}}
+  {{range .}}
+  <h3>{{.Title}}</h3>
+  <ul class="plain">
+    {{range .Items}}{{template "connadditem" .}}{{end}}
+  </ul>
+  {{end}}
+{{end}}

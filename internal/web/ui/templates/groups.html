@@ -1,0 +1,121 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Group priority{{if .SeriesID}}: {{.SeriesTitle}}{{end}}</h1>
+{{template "settingsnav" "groups"}}
+{{template "restartnotice" $}}
+{{if .SeriesID}}
+<p>Release groups for <a href="/series/{{.SeriesID}}">{{.SeriesTitle}}</a>, best first. They come before the
+<a href="/groups">global list</a> for this series; groups not listed here fall back to it.</p>
+{{else}}
+<p>Release groups, best first. When several releases of an episode pass the rules, the group higher on the list wins,
+before resolution and seeders. A series can have a list of its own that comes first. Changes apply to the next run.</p>
+{{end}}
+
+<form method="get" action="/groups" class="inline-form">
+  <label>List for
+    <select name="series">
+      <option value="0">All series (global list)</option>
+      {{$cur := .SeriesID}}
+      {{range .Choices}}<option value="{{.ID}}"{{if eq .ID $cur}} selected{{end}}>{{.Title}}</option>{{end}}
+    </select>
+  </label>
+  <button type="submit">Show</button>
+</form>
+
+<section class="panel" id="list">
+  <h2>{{if .SeriesID}}This series{{else}}Global list{{end}} <span class="count">{{len .Groups}}</span></h2>
+  {{with .Removed}}
+  <div id="removed">
+    <form method="post" action="/groups/add" class="inline-form">
+      {{template "csrf" $.CSRF}}
+      <input type="hidden" name="series" value="{{$.Data.SeriesID}}">
+      <input type="hidden" name="name" value="{{.}}">
+      <button type="submit">Add it back</button>
+    </form>
+  </div>
+  {{end}}
+  {{if .Groups}}
+  <p id="groups-say" class="muted small" role="status"></p>
+  {{template "grouplist" $}}
+  <form method="post" action="/groups/order" id="order-form" hidden>
+    {{template "csrf" $.CSRF}}
+    <input type="hidden" name="series" value="{{.SeriesID}}">
+  </form>
+  <p class="muted small js-only" hidden>Drag a group by its handle to reorder, or use the arrows.</p>
+  {{else}}
+  <p class="muted">{{if .SeriesID}}No list of its own: this series follows the global list.{{else}}The list is empty.{{end}}</p>
+  {{end}}
+
+  <form method="post" action="/groups/add" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <input type="hidden" name="series" value="{{.SeriesID}}">
+    <label>Add groups <input name="name" placeholder="SubsPlease, Erai-raws" required></label>
+    <button class="primary" type="submit">Add to the end</button>
+  </form>
+  {{if and .SeriesID .Groups}}
+  <details class="danger"><summary>Remove this series' own group list</summary>
+  <form method="post" action="/groups/clear" class="inline-form">
+    {{template "csrf" $.CSRF}}
+    <input type="hidden" name="series" value="{{.SeriesID}}">
+    <span>Deletes the {{len .Groups}} groups ranked for this series. It then follows the global list. This cannot be undone.</span>
+    <button class="danger" type="submit">Remove this series' {{len .Groups}} groups</button>
+  </form></details>
+  {{end}}
+</section>
+
+<section class="panel" id="media">
+  <p>Language and format: {{.Language}}. <a href="/settings/quality#language">Change it on Quality.</a></p>
+  {{if .SeriesOwnMedia}}<p class="muted small">This series has language and format preferences of its own, which come first.</p>{{end}}
+</section>
+
+{{if .Overrides}}
+<section class="panel" id="overrides">
+  <h2>Series with a list of their own <span class="count">{{len .Overrides}}</span></h2>
+  <ul class="plain">
+    {{range .Overrides}}<li><a href="/groups?series={{.ID}}">{{.Title}}</a></li>{{end}}
+  </ul>
+</section>
+{{end}}
+<script src="/static/reorder.js{{$.Asset}}" defer></script>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{/* grouplist is the ranked list (argument: the page). The arrows post with htmx and the answer
+     replaces it: every arrow has an id built from the group, so htmx puts the focus back on
+     the arrow pressed; at the top or bottom the other arrow gets autofocus (.Data.Focus). The drag of
+     reorder.js listens on the document, so it works on the new list too. */}}
+{{define "grouplist"}}
+  <ol class="ranked" id="ranked" data-form="order-form">
+    {{range $i, $g := .Data.Groups}}
+    {{$id := printf "group-%s" (groupSlug $g)}}{{$up := printf "%s-up" $id}}{{$down := printf "%s-down" $id}}
+    <li id="{{$id}}" data-group="{{$g}}">
+      <span class="grip" aria-hidden="true" title="Drag to reorder">{{icon "grip"}}</span>
+      <span class="rank">{{inc $i}}</span>
+      <span class="name">{{$g}}</span>
+      <form method="post" action="/groups/move" class="inline row-actions"
+            hx-post="/groups/move" hx-target="#ranked" hx-swap="outerHTML" hx-disabled-elt="this">
+        {{template "csrf" $.CSRF}}
+        <input type="hidden" name="series" value="{{$.Data.SeriesID}}">
+        <input type="hidden" name="name" value="{{$g}}">
+        <button id="{{$up}}" type="submit" name="dir" value="up" aria-label="Move {{$g}} up"{{if eq $i 0}} disabled{{end}}{{if eq $.Data.Focus $up}} autofocus{{end}}>{{icon "up"}}</button>
+        <button id="{{$down}}" type="submit" name="dir" value="down" aria-label="Move {{$g}} down"{{if eq (inc $i) (len $.Data.Groups)}} disabled{{end}}{{if eq $.Data.Focus $down}} autofocus{{end}}>{{icon "down"}}</button>
+      </form>
+      <form method="post" action="/groups/remove" class="inline row-actions">
+        {{template "csrf" $.CSRF}}
+        <input type="hidden" name="series" value="{{$.Data.SeriesID}}">
+        <input type="hidden" name="name" value="{{$g}}">
+        <button type="submit" aria-label="Remove {{$g}}">Remove</button>
+      </form>
+    </li>
+    {{end}}
+  </ol>
+{{end}}
+
+{{/* groupsmoved is the answer to an htmx move: the list, and the status line out of band (innerHTML,
+     so the live region in the page stays). */}}
+{{define "groupsmoved"}}
+{{template "grouplist" .}}
+<template><p id="groups-say" class="muted small" role="status" hx-swap-oob="innerHTML">{{.Data.Say}}</p></template>
+{{end}}
+{{template "base" .}}

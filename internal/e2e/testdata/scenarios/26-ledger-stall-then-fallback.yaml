@@ -1,0 +1,71 @@
+name: a stalled download makes the episode wanted again and the next release is taken
+description: >
+  SPY x FAMILY episode 12: the preferred release is added (downloading) and then makes no
+  progress. After the stall timeout the dispatcher removes it; the ledger moves the episode
+  back to wanted with the stall as the reason (a stall is not a deletion), and the same run
+  picks the next release of the same group (the first add locked the series to it) (downloading again). That one finishes and the episode
+  is on disk. The stalled release is never retried.
+config:
+  groups: [SubsPlease, Erai-raws]
+  stall_timeout: 6h
+anilist:
+  - {id: 140960, progress: 11}
+library:
+  - "SPYxFAMILY/SPYxFAMILY - 01.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 02.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 03.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 04.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 05.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 06.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 07.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 08.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 09.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 10.mkv"
+  - "SPYxFAMILY/SPYxFAMILY - 11.mkv"
+feeds:
+  - {title: "[SubsPlease] SPY x FAMILY - 12 (1080p) [ABCD1234].mkv"}
+  - {title: "[SubsPlease] SPY x FAMILY - 12 (720p) [EFGH5678].mkv"}
+steps:
+  - name: preferred group is added
+    expect:
+      qbit_adds: ["[SubsPlease] SPY x FAMILY - 12"]
+      ledger: {140960: {on_disk: "1-11", downloading: "12"}}
+  - name: no progress
+    advance: 1h
+    set_qbit:
+      - {release: "[SubsPlease] SPY x FAMILY - 12", state: stalledDL, seeds: 0}
+    expect:
+      picks: []
+      ledger: {140960: {on_disk: "1-11", downloading: "12"}}
+  - name: removed after the timeout, the other release is added
+    advance: 6h
+    expect:
+      track: {stalled: 1}
+      qbit_removes: 1
+      picks:
+        - {series: 140960, episodes: "12", release: "[SubsPlease] SPY x FAMILY - 12 (720p)"}
+      qbit_adds: ["[SubsPlease] SPY x FAMILY - 12 (720p)"]
+      ledger: {140960: {on_disk: "1-11", downloading: "12"}}
+      history:
+        - {series: 140960, episode: 12, from: downloading, to: wanted, actor: dispatch, reason: "stalled: no progress"}
+        - {series: 140960, episode: 12, from: wanted, to: downloading, actor: dispatch, reason: "[SubsPlease]"}
+  - name: the fallback finishes
+    advance: 1h
+    set_qbit:
+      - {release: "[SubsPlease] SPY x FAMILY - 12 (720p)", state: uploading, progress: 1, seeds: 2}
+    add_library:
+      - "SPYxFAMILY/[SubsPlease] SPY x FAMILY - 12 (720p) [EFGH5678].mkv"
+    no_scan: true
+    expect:
+      track: {completed: 1}
+      inventory: {140960: "1-12"}
+      picks: []
+      ledger: {140960: {on_disk: "1-12"}}
+      history:
+        - {series: 140960, episode: 12, from: downloading, to: on_disk, actor: library}
+  - name: nothing is retried
+    advance: 72h
+    expect:
+      episodes_wanted: 0
+      picks: []
+      qbit_adds: []

@@ -1,0 +1,105 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* "What to download": the preset question and the daily limit. Shared by Settings, What to download and the setup wizard,
+     inside their own form. The argument is the web.presetsView. */}}
+{{define "downloadpresets"}}
+{{with index .Errs ""}}<p class="alert bad" role="alert">{{icon "x"}}{{.}}</p>{{end}}
+<fieldset{{fieldattr .Errs "preset"}}>
+  <legend>What should be downloaded?</legend>
+  <div class="choice-list">
+    {{range .Presets}}
+    <label class="choice">
+      <input type="radio" name="preset" value="{{.Key}}"{{if .Checked}} checked{{end}}>
+      <span class="title">{{.Title}}</span>
+      <span class="detail muted">{{.Detail}}</span>
+      {{if .Preview}}<span class="preview">{{.Preview}}</span>{{end}}
+    </label>
+    {{end}}
+    {{with .Custom}}{{if $.IsCustom}}
+    <label class="choice">
+      <input type="radio" name="preset" value="custom"{{if .Checked}} checked{{end}}>
+      <span class="title">{{.Title}}</span>
+      <span class="detail muted">{{.Detail}} <a href="/settings/gates">Edit the chain</a>.</span>
+      {{if .Preview}}<span class="preview">{{.Preview}}</span>{{end}}
+    </label>
+    {{end}}{{end}}
+  </div>
+  {{fielderr .Errs "preset"}}
+  {{if and .OtherGates (not .IsCustom)}}<p class="muted small">Other download rules are set up as well (list status, formats, media server or order): <a href="/settings/gates">see the chain</a>. They stay as they are.</p>{{end}}
+</fieldset>
+<div class="fields" id="per-day">
+  <label>Most downloads per day
+    <input name="per_day" value="{{or .PerDayRaw .PerDay}}" inputmode="numeric" pattern="[0-9]+" required{{fieldattr .Errs "per_day"}}>
+    <span class="hint">0 means no limit. What is over the limit waits for the next day.</span>
+    {{fielderr .Errs "per_day"}}
+  </label>
+</div>
+{{end}}
+
+{{/* The mode choice: Settings, What to download (all three modes, its own form) and setup step 5 (approve or dry
+     run, inside the step's form). The argument is the web.modeSwitch. */}}
+{{define "modeswitch"}}
+<fieldset{{fieldattr .Errs "mode"}}{{with .LabelledBy}} aria-labelledby="{{.}}"{{end}}>
+  {{if not .LabelledBy}}<legend>Mode</legend>{{end}}
+  <div class="choice-list">
+    {{range .Options}}
+    <label class="choice">
+      <input type="radio" name="mode" value="{{.Value}}"{{if .Checked}} checked{{end}}>
+      <span class="title"><span class="badge {{.Tone}}">{{.Label}}</span>{{if .Current}} <strong>(current)</strong>{{end}}{{if .Recommended}} <span class="muted">(recommended)</span>{{end}}</span>
+      <span class="detail muted">{{.Detail}}</span>
+    </label>
+    {{end}}
+  </div>
+  {{fielderr .Errs "mode"}}
+</fieldset>
+{{end}}
+
+{{/* "Download for this series": the argument is (list series-id csrf-token choice global-title). It posts to
+     /series/{id}/gates. The series page places it. */}}
+{{define "seriesdownload"}}
+{{$id := index . 0}}{{$choice := index . 2}}
+<form method="post" action="/series/{{$id}}/gates" class="stack">
+  {{template "csrf" (index . 1)}}
+  <fieldset>
+    <legend>Download for this series</legend>
+    <div class="choice-list">
+      <label class="choice"><input type="radio" name="choice" value="follow"{{if eq $choice "follow"}} checked{{end}}>
+        <span class="title">Like my other series</span><span class="detail muted">{{index . 3}}.</span></label>
+      <label class="choice"><input type="radio" name="choice" value="all_missing"{{if eq $choice "all_missing"}} checked{{end}}>
+        <span class="title">Everything missing</span><span class="detail muted">Every episode you do not have yet.</span></label>
+      <label class="choice"><input type="radio" name="choice" value="new_only"{{if eq $choice "new_only"}} checked{{end}}>
+        <span class="title">Only new episodes</span><span class="detail muted">What aired recently, no backfill.</span></label>
+      <label class="choice"><input type="radio" name="choice" value="nothing"{{if eq $choice "nothing"}} checked{{end}}>
+        <span class="title">Nothing</span><span class="detail muted">Keep the series, but download nothing for it.</span></label>
+    </div>
+    {{if eq $choice "custom"}}<p class="muted small">This series has its own settings from its download gates (under Settings). Choosing here replaces them for these gates.</p>{{end}}
+  </fieldset>
+  <div class="actions"><button class="primary" type="submit">Save the download choice</button></div>
+</form>
+{{end}}
+
+{{/* The downloads of the Downloads page and of the series page's Details tab: a downloadTable (rows,
+     whether the series column shows, where Remove comes back to, the CSRF token via withCSRF). */}}
+{{define "downloadtable"}}
+<table class="stack-sm wraps">
+  <thead><tr><th>Release</th>{{if .Series}}<th>Series</th>{{end}}<th>Episodes</th><th>State</th><th>Progress</th><th>Added</th><th>Finished</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr id="download-{{.ID}}">
+    <td data-label="Release" class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.InfoHash}}</code>{{end}}</td>
+    {{if $.Series}}<td data-label="Series">{{if .SeriesID}}<a href="{{seriesRef (deref .SeriesID)}}">{{or .SeriesTitle (printf "Series %d" (deref .SeriesID))}}</a>{{else}}<span class="muted">none</span>{{end}}</td>{{end}}
+    <td class="short" data-label="Episodes">{{or .Eps "–"}}</td>
+    <td data-label="State"{{if not .Error}} class="short"{{end}}><span class="badge {{tone .StateWord}}">{{.StateWord}}</span>{{if .Error}} <span class="{{if eq .State "failed"}}bad-text{{else}}muted{{end}} small">{{.Error}}</span>{{end}}</td>
+    <td class="short" data-label="Progress">{{if .HasProgress}}{{.Percent}}%{{else}}–{{end}}</td>
+    <td class="short" data-label="Added" title="{{ts .AddedAt}}">{{ago .AddedAt}}</td>
+    <td class="short" data-label="Finished">{{with .FinishedAt}}<span title="{{ts .}}">{{ago .}}</span>{{else}}–{{end}}</td>
+    <td class="act">{{if .Removable}}<details class="danger"><summary>Remove</summary>
+      <form method="post" action="/downloads/{{.ID}}/remove" class="inline-form">
+        {{template "csrf" $.CSRF}}<input type="hidden" name="back" value="{{$.Back}}">
+        <span>Removes this torrent from the download client and deletes the data it downloaded so far. Files already in the library are not touched. Its episodes become wanted again, so the next check may pick this or another release. This cannot be undone.</span>
+        <button class="danger" type="submit">Remove download{{with .Eps}} ({{.}}){{end}}</button>
+      </form></details>{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}

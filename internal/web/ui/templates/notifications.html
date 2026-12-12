@@ -1,0 +1,18 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{/* Settings, Notifications: the notification card, its channels and the events to notify in
+     one form with one Save. The card is in _connections.html. */}}
+{{define "content"}}
+{{with .Data}}
+<h1>Notifications</h1>
+{{template "settingsnav" "notifications"}}
+{{template "restartnotice" $}}
+{{if .NoStore}}<p class="alert bad">{{icon "x"}}The secret store is not available, so credentials can only come from the configuration.</p>{{end}}
+
+<section class="panel" id="notifications">
+  <h2>Notifications</h2>
+  {{range .Cards "notifications"}}{{template "conncard" .}}{{end}}
+</section>
+{{end}}
+<script src="/static/unsaved.js{{$.Asset}}" defer></script>
+{{end}}
+{{template "base" .}}

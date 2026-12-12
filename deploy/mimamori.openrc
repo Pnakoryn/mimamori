@@ -1,0 +1,28 @@
+#!/sbin/openrc-run
+# shellcheck shell=sh disable=SC2034
+# OpenRC service for Alpine. install.sh puts this at /etc/init.d/mimamori.
+
+name="mimamori"
+description="AniList list to qBittorrent"
+
+supervisor="supervise-daemon"
+command="/usr/local/bin/mimamori"
+command_args="serve"
+command_user="mimamori:mimamori"
+# Shared library: new folders and files are group-writable (UMask=0002 in the systemd unit).
+umask="0002"
+export MIMAMORI_DATA_DIR=/var/lib/mimamori
+output_log="/var/log/mimamori.log"
+error_log="/var/log/mimamori.log"
+respawn_delay=10
+respawn_max=0
+
+depend() {
+	need net
+	after firewall
+}
+
+start_pre() {
+	checkpath --directory --owner mimamori:mimamori --mode 0750 /var/lib/mimamori
+	checkpath --file --owner mimamori:mimamori --mode 0640 /var/log/mimamori.log
+}

@@ -1,0 +1,19 @@
+{{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
+{{define "content"}}
+<p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
+<h1>Unidentified releases <span class="count">{{len .Data}}</span></h1>
+<div id="unidentified">
+  <p class="muted small">From the latest runs: releases that matched no series.</p>
+  {{if .Data}}
+  <ul class="plain">
+    {{range .Data}}
+    <li><span class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.InfoHash}}</code>{{end}}</span>
+      <span class="muted">— {{join .Reasons "; "}}</span>
+      <a class="btn" href="/releases/pin?infohash={{.InfoHash | urlquery}}&amp;from=unidentified">Pin…</a>
+      <a href="/runs/{{.RunID}}">run #{{.RunID}}</a></li>
+    {{end}}
+  </ul>
+  {{else}}{{template "emptyhelp" (list "None." "Releases from a run that matched no series show up here." "" "")}}{{end}}
+</div>
+{{end}}
+{{template "base" .}}
