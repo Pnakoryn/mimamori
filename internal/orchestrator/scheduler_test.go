@@ -177,10 +177,12 @@ func TestFreshInstallIsHarmless(t *testing.T) {
 	e := newEnv(t, true)
 	e.al.err = anilist.ErrNoToken
 	before := tree(t, e.root)
-	// Tracking is pushed back after every pipeline run, so the pipeline intervals are
-	// long against the run time (slow under -race) to leave it a turn.
-	s := NewScheduler(e.orc, e.st, Schedule{Sync: 300 * time.Millisecond, Feeds: 150 * time.Millisecond,
-		Backfill: 200 * time.Millisecond, Track: time.Millisecond}, nil)
+	// Tracking is pushed back after every feeds and backfill run, so it only gets a turn
+	// while no pipeline job is overdue. The pipeline intervals are long against the run
+	// time: under -race on a 2-core CI runner one run can take more than 150 ms, and with
+	// shorter intervals some pipeline job was always due and tracking never ran.
+	s := NewScheduler(e.orc, e.st, Schedule{Sync: 900 * time.Millisecond, Feeds: 450 * time.Millisecond,
+		Backfill: 600 * time.Millisecond, Track: time.Millisecond}, nil)
 	runScheduler(t, s, func(k []Kind) bool {
 		return count(k, KindSync) >= 2 && count(k, KindFeeds) >= 2 && count(k, KindBackfill) >= 2 &&
 			count(k, KindTrack) >= 1
