@@ -240,7 +240,7 @@ func Merge(a, b Patch) Patch {
 }
 
 func mergeMaps(a, b map[string]any) map[string]any {
-	out := make(map[string]any, len(a)+len(b))
+	out := make(map[string]any, len(a))
 	for k, v := range a {
 		out[k] = v
 	}

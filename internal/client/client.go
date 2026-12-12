@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,8 +26,8 @@ const APIVersion = 1
 const Tag = "mimamori"
 
 // SeriesTag returns the per-series tag, "mimamori-<anilistId>".
-func SeriesTag(anilistID int) string {
-	return Tag + "-" + itoa(anilistID)
+func SeriesTag(anilistID int64) string {
+	return Tag + "-" + strconv.FormatInt(anilistID, 10)
 }
 
 // State is our own, client-independent torrent state.

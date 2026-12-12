@@ -3,13 +3,10 @@
 package client
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/Pnakoryn/mimamori/internal/config"
 )
-
-func itoa(n int) string { return strconv.Itoa(n) }
 
 // PathMap translates paths between mimamori's view (local) and the
 // download client's view (remote). Either side may use Windows-style paths

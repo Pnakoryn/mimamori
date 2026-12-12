@@ -117,8 +117,12 @@ func (s *Server) applyFix(ctx context.Context, id int64, in fixInput) (string, e
 			return "", badRequest("%v", err)
 		}
 		msg := "Folder " + clean + " is locked to this series. The next scan picks it up."
-		if _, err := os.Stat(filepath.Join(s.effective(ctx).LibraryRoot, filepath.FromSlash(clean))); errors.Is(err, fs.ErrNotExist) {
-			msg += " The folder does not exist yet; it will be created on the first download."
+		// os.Root keeps the lookup inside the library root, symlinks included.
+		if root, err := os.OpenRoot(s.effective(ctx).LibraryRoot); err == nil {
+			if _, err := root.Stat(filepath.FromSlash(clean)); errors.Is(err, fs.ErrNotExist) {
+				msg += " The folder does not exist yet; it will be created on the first download."
+			}
+			_ = root.Close()
 		}
 		return msg, nil
 	case fixName:

@@ -361,3 +361,22 @@ func TestAdvancedTokenCreatePlacement(t *testing.T) {
 		t.Error("plain page has an autofocus")
 	}
 }
+
+func TestLocalPath(t *testing.T) {
+	for p, want := range map[string]bool{
+		"/":                     true,
+		"/series?status=x":      true,
+		"/diagnostics/runs":     true,
+		"":                      false,
+		"series":                false,
+		"//evil.example":        false,
+		"/\\evil.example":       false,
+		"/a\\b":                 false,
+		"/a\r\nb":               false,
+		"https://evil.example/": false,
+	} {
+		if got := localPath(p); got != want {
+			t.Errorf("localPath(%q) = %v, want %v", p, got, want)
+		}
+	}
+}

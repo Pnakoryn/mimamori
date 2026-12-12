@@ -63,12 +63,13 @@ func (d decisionSearch) PrevURL() string { return d.PageURL(d.Page - 1) }
 // release title, newest run first, decisionPage at a time. htmx gets the results alone.
 func (s *Server) decisionsPage(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
-	num := func(name string) (int64, error) {
+	// IDs take 64 bits; episode and page 32, so the page offset below cannot overflow.
+	num := func(name string, bits int) (int64, error) {
 		v := strings.TrimSpace(q.Get(name))
 		if v == "" {
 			return 0, nil
 		}
-		n, err := strconv.ParseInt(v, 10, 64)
+		n, err := strconv.ParseInt(v, 10, bits)
 		if err != nil || n < 0 {
 			return 0, route.BadRequest("%s must be a positive number", name)
 		}
@@ -76,17 +77,17 @@ func (s *Server) decisionsPage(w http.ResponseWriter, r *http.Request) error {
 	}
 	var d decisionSearch
 	var err error
-	if d.SeriesID, err = num("series"); err != nil {
+	if d.SeriesID, err = num("series", 64); err != nil {
 		return err
 	}
-	if d.RunID, err = num("run"); err != nil {
+	if d.RunID, err = num("run", 64); err != nil {
 		return err
 	}
-	ep, err := num("episode")
+	ep, err := num("episode", 32)
 	if err != nil {
 		return err
 	}
-	page, err := num("page")
+	page, err := num("page", 32)
 	if err != nil {
 		return err
 	}

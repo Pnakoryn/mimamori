@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Pnakoryn/mimamori/internal/nonet"
+
 	"go.uber.org/goleak"
 	"golang.org/x/crypto/bcrypt"
 
@@ -38,6 +40,7 @@ import (
 
 func TestMain(m *testing.M) {
 	passwordCost = bcrypt.MinCost
+	nonet.Block()
 	goleak.VerifyTestMain(m)
 }
 

@@ -4,10 +4,13 @@ package adapters
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Pnakoryn/mimamori/internal/nonet"
 
 	"github.com/Pnakoryn/mimamori/internal/animelist"
 	"github.com/Pnakoryn/mimamori/internal/client"
@@ -566,4 +569,9 @@ func TestDeclaredFieldsAreSettings(t *testing.T) {
 			t.Errorf("%s: %v", inst, err)
 		}
 	}
+}
+
+func TestMain(m *testing.M) {
+	nonet.Block()
+	os.Exit(m.Run())
 }
