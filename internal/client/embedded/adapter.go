@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"go.etcd.io/bbolt"
+	bolterrors "go.etcd.io/bbolt/errors"
 
 	"github.com/Pnakoryn/mimamori/internal/client"
 	"github.com/Pnakoryn/mimamori/internal/config"
@@ -397,7 +398,7 @@ func (c *Client) inUse() bool {
 	}
 	db, err := bbolt.Open(path, 0o600, &bbolt.Options{Timeout: 100 * time.Millisecond, ReadOnly: true})
 	if err != nil {
-		return errors.Is(err, bbolt.ErrTimeout)
+		return errors.Is(err, bolterrors.ErrTimeout)
 	}
 	_ = db.Close()
 	return false
