@@ -15,7 +15,7 @@ maintenance.
 
 ## Build
 
-Requires Go 1.26+.
+Requires Go 1.27.4+.
 
 ```sh
 make build   # ./mimamori with version info injected

@@ -2,7 +2,7 @@
 
 # Build stage: runs on the build host's platform and cross-compiles for the target, so
 # `docker buildx build --platform linux/amd64,linux/arm64` does not emulate the Go toolchain.
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS build
 
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64

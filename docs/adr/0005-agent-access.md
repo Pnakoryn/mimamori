@@ -37,7 +37,7 @@ and tool, the safety rails, the audit log, the list-write capability, and the to
 
 | Topic | Decision |
 |---|---|
-| MCP library | `github.com/modelcontextprotocol/go-sdk` **v1.8.0** (Apache-2.0 / MIT, CGO-free, streamable HTTP and stdio). It needs Go 1.25; the module targets **`go 1.26.0`** (§1). |
+| MCP library | `github.com/modelcontextprotocol/go-sdk` **v1.9.1** (Apache-2.0 / MIT, CGO-free, streamable HTTP and stdio). It needs Go 1.25; the module targets **`go 1.27.4`** (§1). |
 | HTTP transport | `/mcp` on the existing listener, **stateless** streamable HTTP, SSE responses, 1 MiB request bodies, the SDK's DNS-rebinding and cross-origin protection on (§2.1). |
 | stdio transport | `mimamori mcp`: a JSON-RPC message relay between stdin/stdout and the service's `/mcp`. It never opens the database or reads secrets beyond its own token (§2.2). |
 | Code layout | MCP lives in `internal/web` (`mcp*.go`) beside the API, and calls the same functions. One route table and one tool table declare the scope of each entry (§2.3). |
@@ -89,13 +89,14 @@ and tool, the safety rails, the audit log, the list-write capability, and the to
 
 ### Decision
 
-- **Adopt `github.com/modelcontextprotocol/go-sdk` v1.8.0.** It is the official SDK with the
+- **Adopt `github.com/modelcontextprotocol/go-sdk`** (v1.8.0 when decided, now v1.9.1). It is the official SDK with the
   smallest dependency tree, and the prototype covered what is needed. `mcp-go` would work too. It offers
   nothing we miss, and it pulls in more dependencies.
-- **The module targets `go 1.26.0`.** Every SDK release since v1.4.1 (2026-03) needs Go 1.25, because it uses
+- **The module targets `go 1.27.4`,** which `anacrolix/torrent` v1.66.0 requires (it was `go 1.26.0`
+  when this was decided). Every SDK release since v1.4.1 (2026-03) needs Go 1.25, because it uses
   `http.CrossOriginProtection`. v1.4.0 is the last that builds with 1.24, and pinning it would mean
-  eight months without fixes. The Dockerfile builds with `golang:1.26-bookworm`, and golangci-lint must be a release built
-  with Go 1.26 or newer (an older one refuses a module that targets a newer Go). CI picks the
+  eight months without fixes. The Dockerfile builds with `golang:1.27-bookworm`, and golangci-lint must be a release built
+  with Go 1.27 or newer (an older one refuses a module that targets a newer Go). CI picks the
   version from `go.mod` (`go-version-file`).
 - **Upgrades:** minor SDK releases are taken like other dependencies, in a PR whose tests include the
   MCP client tests. A new protocol version is adopted once the clients we document
@@ -635,7 +636,7 @@ the wizard does, except the admin password" works with the admin tools:
   closes the door.
 - **A token's manual grab in mode `approve` is queued,** where a person's is added (§5.1). API.md
   says so.
-- **Toolchain:** Go 1.26 (§1).
+- **Toolchain:** Go 1.27.4 or newer (§1).
 - **Schema:** `api_tokens.scope`, `approvals.created_by` and `audit_log`. One option: `[api] mcp`.
 - **Every tool has a JSON API route** (§3.2). The OpenAPI document describes them with their scopes.
 - **Known limit:** an `act` token can approve the picks of runs. In approve mode, that is the point of

@@ -36,7 +36,7 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/anacrolix/torrent/mse"
 	"github.com/anacrolix/torrent/storage"
-	"go.etcd.io/bbolt"
+	bolterrors "go.etcd.io/bbolt/errors"
 	"golang.org/x/time/rate"
 
 	"github.com/Pnakoryn/mimamori/internal/client"
@@ -198,7 +198,7 @@ func Open(o Options) (*Engine, error) {
 	}
 	completion, err := storage.NewBoltPieceCompletion(o.Dir)
 	if err != nil {
-		if errors.Is(err, bbolt.ErrTimeout) {
+		if errors.Is(err, bolterrors.ErrTimeout) {
 			return nil, ErrInUse
 		}
 		return nil, fmt.Errorf("embedded client: piece completion: %w", err)

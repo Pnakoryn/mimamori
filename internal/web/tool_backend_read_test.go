@@ -58,6 +58,7 @@ func (e *mcpToolEnv) session(name string, scope store.Scope) *mcp.ClientSession 
 }
 
 // call runs a tool and returns its structured content and text; it fails the test on a tool error.
+// The SDK decodes numbers as json.Number; decoded again here, they are float64.
 func (e *mcpToolEnv) call(cs *mcp.ClientSession, name string, args map[string]any) (map[string]any, string) {
 	e.t.Helper()
 	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
@@ -68,8 +69,12 @@ func (e *mcpToolEnv) call(cs *mcp.ClientSession, name string, args map[string]an
 	if res.IsError {
 		e.t.Fatalf("%s: tool error: %s", name, text)
 	}
-	m, ok := res.StructuredContent.(map[string]any)
-	if !ok {
+	b, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil || m == nil {
 		e.t.Fatalf("%s: no structured content: %+v", name, res)
 	}
 	if text == "" || strings.HasPrefix(text, "{") {

@@ -1,7 +1,7 @@
 # mimamori
 
 Self-hosted, headless take on Taiga's torrent auto-download: AniList list → library scan → nyaa.si search → qBittorrent.
-Go 1.26+, CGO-free SQLite, single binary (`mimamori`) for an LXC or a container. Read `docs/DESIGN.md` before changing behaviour.
+Go 1.27.4+, CGO-free SQLite, single binary (`mimamori`) for an LXC or a container. Read `docs/DESIGN.md` before changing behaviour.
 
 ## Workflow
 - Work is tracked in GitHub issues: `https://github.com/Pnakoryn/mimamori/issues`. Never print a token or put it in a shell command or URL.
