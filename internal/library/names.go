@@ -4,6 +4,7 @@ package library
 
 import (
 	"math"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -102,6 +103,29 @@ var (
 	reResolutionTag = regexp.MustCompile(`^\d+p$`)
 	reExtraFile     = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(?:nc[\s._-]?(?:op|ed)|creditless|op|ed|opening|ending|pv|cm|preview|trailer|teaser|menu)[\s._-]*\d{0,2}(?:$|[\s._\-\])])`)
 )
+
+// reNeverEpisode: names that are extras even when the release parser reads a number in them
+// ("Show NCOP - 01").
+var reNeverEpisode = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(?:nc[\s._-]?(?:op|ed)|creditless|sample)(?:v?\d{1,2})?(?:$|[\s._\-\])])`)
+
+// IsExtra reports a file of a release that is not an episode: hidden or partial, in an
+// extras folder ("Extras", "NCOP", "Samples"), or named like a sample, creditless opening
+// or ending, preview, trailer or menu. path is "/"-separated and starts below the release's
+// own top folder.
+func IsExtra(path string) bool {
+	parts := strings.Split(path, "/")
+	name := parts[len(parts)-1]
+	for _, dir := range parts[:len(parts)-1] {
+		if kind, _, _ := classifyFolder(dir); kind == folderExtras {
+			return true
+		}
+	}
+	if skipFile(name) || reNeverEpisode.MatchString(strings.TrimSuffix(name, filepath.Ext(name))) {
+		return true
+	}
+	_, extra := parseFile(name)
+	return extra
+}
 
 // parseFile parses a file name with the release parser and fills in what renamed files
 // look like. extra is true for files that are not episodes.

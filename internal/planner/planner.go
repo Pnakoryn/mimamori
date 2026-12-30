@@ -14,7 +14,9 @@
 //     source's answer was cut off. A series whose search finds nothing usable is backed off
 //     exponentially (BackoffBase doubling up to BackoffMax).
 //
-// Every request counts against QueryBudget, so a run never sends more than that.
+// Every request counts against QueryBudget, so a run never sends more than that. Apart
+// from those, a run fetches at most maxTorrentFetches .torrent files, to read the episodes
+// of releases whose name does not give them (filelist.go).
 //
 // Candidates are filtered and ranked by the rules engine; the planner then picks, per
 // series, a set of releases that covers as many wanted episodes as possible without two
@@ -138,7 +140,10 @@ type Options struct {
 	RunCaps gates.RunCapsGate
 	// Upgrades are the quality upgrade settings (docs/DESIGN.md §4.2.13); off unless Enabled.
 	Upgrades config.Upgrades
-	Now      func() time.Time
+	// FetchTorrent gets the .torrent file (or magnet link) behind a release link, to read
+	// the episodes from the file list when the name does not give them. Nil: never read.
+	FetchTorrent func(ctx context.Context, sourceName, link string) (source.Download, error)
+	Now          func() time.Time
 }
 
 // OptionsFrom maps the [planner] and [nyaa] config sections to Options. The tunables that
@@ -151,6 +156,7 @@ func OptionsFrom(c *config.Config) Options {
 		Filter:       c.Nyaa.Filter,
 		RunCaps:      c.Gates.RunCaps,
 		Upgrades:     c.Upgrades,
+		FetchTorrent: FetchTorrent,
 	}
 }
 
@@ -410,6 +416,9 @@ type target struct {
 	state   *store.SearchState
 	// gaveUp are the episodes left out of wanted because too many of their releases died.
 	gaveUp map[int]bool
+	// fromList and listWhy say, by info hash, that a candidate's episodes were read from the
+	// torrent's file list, or why they could not be.
+	fromList, listWhy map[string]string
 	// upgradable are the episodes on disk whose file a better release may replace, and
 	// tried the hashes an upgrade of the series was tried with (any outcome, also rejected).
 	upgradable map[int]upgrade.File
@@ -456,6 +465,11 @@ type run struct {
 	airingGroups map[string]bool
 	alsoOn       map[string]string
 	matched      map[string]bool
+	// listed are the episodes read from file lists, by candidate key; fetches counts the
+	// .torrent files asked for this run, and fetchDown names the hosts not to ask again.
+	listed    map[string]release.Episodes
+	fetches   int
+	fetchDown map[string]bool
 	// addedLastDay counts the downloads added in the 24 hours before now (run caps).
 	addedLastDay int
 }
@@ -468,6 +482,7 @@ func (pl *Planner) Plan(ctx context.Context, req Request) (*Plan, error) {
 		dl: map[string]store.DownloadState{}, budget: pl.opts.QueryBudget, matched: map[string]bool{},
 		viaFallback: map[string]string{}, idxUsed: map[string]int{}, idxDown: map[string]bool{},
 		airingGroups: map[string]bool{}, alsoOn: map[string]string{},
+		listed: map[string]release.Episodes{}, fetchDown: map[string]bool{},
 	}
 	r.plan = &Plan{At: r.now, Budget: pl.opts.QueryBudget, seriesIDs: map[int64]bool{}}
 	if err := r.load(ctx, req.Wanted); err != nil {
@@ -512,8 +527,16 @@ func (pl *Planner) Plan(ctx context.Context, req Request) (*Plan, error) {
 			}
 		}
 	}
+	// Before the searches, so that a release already known to cover episodes saves them.
+	if err := r.resolve(ctx, r.order...); err != nil {
+		return nil, err
+	}
 	if mode&ModeBackfill != 0 {
 		if err := r.backfill(ctx, req.IgnoreBackoff); err != nil {
+			return nil, err
+		}
+		// A search for one series may have brought releases of another.
+		if err := r.resolve(ctx, r.order...); err != nil {
 			return nil, err
 		}
 	}
@@ -696,7 +719,11 @@ func (r *run) add(ctx context.Context, rel source.Release) error {
 	}
 	c := rules.Candidate{Release: rel, Info: info, Match: m, Series: t.series, SeedersUnknown: r.pl.noSeeders[rel.Source]}
 	// The index is per series: one torrent seen under two titles is a candidate of each.
-	key := strconv.FormatInt(m.SeriesID, 10) + "/" + rel.InfoHash
+	key := candidateKey(m.SeriesID, rel.InfoHash)
+	// A newer copy of a release keeps the episodes already read from its file list.
+	if eps, ok := r.listed[key]; ok && c.Match.Episodes == nil && c.Info.Episodes == nil {
+		c.Match.Episodes = &eps
+	}
 	if i, ok := r.byHash[key]; ok {
 		old := &r.cands[i]
 		switch {
@@ -1091,6 +1118,9 @@ func (r *run) backfill(ctx context.Context, ignoreBackoff bool) error {
 	})
 	for _, id := range order {
 		t := r.targets[id]
+		if err := r.resolve(ctx, id); err != nil { // another series' search may have found some
+			return err
+		}
 		before := len(r.selectFor(t).covered)
 		if before == len(t.wanted) {
 			continue
@@ -1108,6 +1138,9 @@ func (r *run) backfill(ctx context.Context, ignoreBackoff bool) error {
 			continue
 		}
 		if err := r.searchSeries(ctx, t); err != nil {
+			return err
+		}
+		if err := r.resolve(ctx, id); err != nil {
 			return err
 		}
 		if !t.searched {
@@ -1235,6 +1268,11 @@ func (r *run) finish(mode Mode) {
 		}
 		res := r.pl.rules.Evaluate(cands)
 		sel := r.pl.choose(t, cands, res, r.dl)
+		for i := range cands {
+			if note := t.fromList[cands[i].Release.InfoHash]; note != "" {
+				res[i].Reasons = append(slices.Clone(res[i].Reasons), note)
+			}
+		}
 		for _, up := range r.pl.chooseUpgrades(t, cands, res, r.dl, &sel) {
 			c := &cands[up.idx]
 			p.Picks = append(p.Picks, Pick{

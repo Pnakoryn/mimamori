@@ -300,6 +300,9 @@ func (pl *Planner) options(t *target, cands []rules.Candidate, res []rules.Resul
 		eps, explicit := episodesOf(c, t.series)
 		if len(eps) == 0 {
 			why[i] = "skipped: episodes unknown"
+			if w := t.listWhy[c.Release.InfoHash]; w != "" {
+				why[i] += "; " + w
+			}
 			if unmatchedNumbers(c) {
 				why[i] = fmt.Sprintf("skipped: episodes unknown; the name's episode %s is not an episode of this series",
 					formatEpisodes(nameEpisodes(c)))

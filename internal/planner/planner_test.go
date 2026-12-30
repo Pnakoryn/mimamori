@@ -51,7 +51,7 @@ func (f *fakeSource) Search(ctx context.Context, q source.Query) ([]source.Relea
 	rels := f.answers[key]
 	for _, r := range rels {
 		if err := f.st.UpsertRelease(ctx, store.Release{InfoHash: r.InfoHash, Source: f.Name(), Title: r.Title,
-			Size: r.Size, Seeders: r.Seeders}, time.Now()); err != nil {
+			Link: r.Link, Size: r.Size, Seeders: r.Seeders}, time.Now()); err != nil {
 			return nil, err
 		}
 	}

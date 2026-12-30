@@ -947,6 +947,20 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
   ("episodes unknown; the name's episode 2 is not an episode of this series") and the episode's
   unresolved reason counts it. A season pack without numbers covers `1..episodes` when
   the count is known; a release without numbers is episode 1 of a one-episode entry.
+- **Episodes from the file list** (`filelist.go`). A candidate that is accepted, identified, not
+  in `downloads`, has no numbers in its name and still no episodes (mostly a pack of a series
+  with an unknown count) gets them from its torrent, before the selection (which makes no
+  network calls): the `.torrent` file is fetched through the source's link resolver, else from
+  the link, its info hash must be the release's, and `torrentfile.Files` reads the v1 file list
+  (bounded; unsafe paths refused). Each video file, samples and extras left out, is parsed and
+  identified like a release name. The result counts only when every file is this series', has
+  whole episodes, and together they are one gap-free range; that range becomes the match's
+  episodes, so selection, dispatch and the ledger see it, and the reason says where it came
+  from. Otherwise the candidate stays "episodes unknown" with why (magnet-only releases too).
+  At most 5 torrent files are fetched per run, best-ranked first, at least 3 s apart per host
+  (nyaa: the source's own limiter); after a failure other than 404/410 the host is left alone
+  for the run. These requests do not count against `query_budget`. File lists are cached by
+  info hash (30 days), failures for 6 h. Manual search does not read file lists.
 - **Coverage selection**, per series, never two picks sharing an episode: (1) *finished
   series*: batches whose episodes are at least `batch_min_coverage` (70 %) wanted and whose
   group is acceptable (`batch_max_group_rank`, 0 = any listed group, or any group when no list
