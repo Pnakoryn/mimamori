@@ -229,13 +229,7 @@ func cmdServe(args []string, stdout, stderr io.Writer) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	rs := newRestarter(cancel, logger)
-	stored := func() (string, error) {
-		c, err := loadConfig(fs, *configPath)
-		if err != nil {
-			return "", err
-		}
-		return c.Listen, nil
-	}
+	stored := func() (string, error) { return storedListen(fs, *configPath) }
 	err = serveWith(ctx, cfg, logger, stdout, web.Options{Restart: rs.Restart, StoredListen: stored})
 	rs.after(err)
 	return err
@@ -330,6 +324,10 @@ func serveWith(ctx context.Context, cfg *config.Config, logger *slog.Logger, std
 	sch.Ready = check.Ready
 	scheduling(sch)
 	opts := web.Options{Config: cfg, Store: st, Secrets: vault, Syncer: list, Runner: apiRunner(orc), Manual: orc.Manual(), Client: dl, Next: sch.Next, Log: logger,
+		Stalled: func() bool {
+			_, stalled := sch.Stalled(time.Now()) // the scheduler's clock, not the fixable clock
+			return stalled
+		},
 		Stdout: stdout, Now: clock, Version: version.Version, Dev: devBuild, AniListURL: anilistURL,
 		Restart: extra.Restart, StoredListen: extra.StoredListen}
 	// The demo instance of `make dev` (dev build only; false in every other build).
@@ -361,6 +359,8 @@ func serveWith(ctx context.Context, cfg *config.Config, logger *slog.Logger, std
 		}
 		go bs.Run(ctx)
 	}
+	wd := newWatchdog(sch.Stalled, logger)
+	go wd.run(ctx, cancel)
 	var schErr error
 	if demo {
 		<-ctx.Done() // no scheduled job: each one would ask a service the demo does not have
@@ -368,7 +368,11 @@ func serveWith(ctx context.Context, cfg *config.Config, logger *slog.Logger, std
 		schErr = sch.Run(ctx)
 	}
 	cancel()
-	if err := <-apiErr; err != nil {
+	err = <-apiErr
+	if wd.fired.Load() {
+		return errStalled // also when the job did stop: the supervisor restarts only on a failure
+	}
+	if err != nil {
 		return err
 	}
 	if schErr != nil && !errors.Is(schErr, context.Canceled) {

@@ -825,3 +825,21 @@ func TestAPIRankingWithoutTheCutoffResolutionIsRefused(t *testing.T) {
 	free := newEnv(t)
 	free.do("PUT", "/api/settings", `{"ranking":{"criteria":["group"],"resolutions":["720p","480p"]}}`, 200, &s)
 }
+
+func TestHealthzStalled(t *testing.T) {
+	e := newEnv(t)
+	stalled := false
+	e.srv.o.Stalled = func() bool { return stalled }
+	for _, want := range []struct {
+		stalled bool
+		code    int
+		status  string
+	}{{false, 200, "ok"}, {true, 503, "stalled"}} {
+		stalled = want.stalled
+		var h map[string]string
+		e.do("GET", "/healthz", nil, want.code, &h)
+		if len(h) != 1 || h["status"] != want.status {
+			t.Errorf("stalled %v: healthz %v", want.stalled, h)
+		}
+	}
+}

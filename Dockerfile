@@ -37,8 +37,10 @@ ENV MIMAMORI_LISTEN=0.0.0.0:8085 \
 
 EXPOSE 8085
 
-# No HEALTHCHECK yet: distroless has no shell, curl or wget, and the binary has no subcommand
-# that probes /healthz. Add one (or a healthcheck subcommand) before enabling it here.
+# Exec form: distroless has no shell. Docker only marks the container unhealthy; a stuck
+# scheduler also makes the process exit, so that the restart policy applies.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD ["/usr/local/bin/mimamori", "healthcheck"]
 
 ENTRYPOINT ["/usr/local/bin/mimamori"]
 CMD ["serve"]

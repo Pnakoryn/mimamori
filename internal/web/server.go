@@ -69,6 +69,8 @@ type Options struct {
 	Client client.DownloadClient
 	// Next returns the due times of the scheduled jobs (*orchestrator.Scheduler.Next); may be nil.
 	Next func() map[orchestrator.Kind]time.Time
+	// Stalled reports whether the scheduler is stuck: GET /healthz then answers 503. nil: never.
+	Stalled func() bool
 	// Doctor runs the setup checks; nil uses doctor.Run with the server's config and store.
 	Doctor func(ctx context.Context) *doctor.Report
 	// QBitTest runs the qBittorrent connection test of the settings page; nil uses doctor.Run
@@ -545,7 +547,12 @@ func (s *Server) ServeListener(ctx context.Context, ln net.Listener) error {
 // Wait blocks until the runs started through the API have finished (tests).
 func (s *Server) Wait() { s.runsWG.Wait() }
 
+// healthz is public: it says whether the scheduler is stuck and nothing about what it runs.
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) error {
+	if s.o.Stalled != nil && s.o.Stalled() {
+		route.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "stalled"})
+		return nil
+	}
 	route.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }

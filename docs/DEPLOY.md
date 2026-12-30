@@ -51,9 +51,12 @@ Then set the qBittorrent password (and the AniList and notification credentials)
 Credentials**. The key of the secret store is `/data/secret.key`, in the data volume next to the database;
 a `password_file` under `/config` still works and takes precedence.
 
-Not yet included: a container `HEALTHCHECK`. The image has no shell or HTTP client, and the binary has
-no subcommand that probes `/healthz`, so use `docker compose ps` or an external probe of
-`http://<host>:8085/healthz` for now.
+The image has a `HEALTHCHECK` that runs `mimamori healthcheck`, so `docker compose ps` shows
+`healthy`, or `unhealthy` when `/healthz` does not answer 200. It takes the address from
+`MIMAMORI_LISTEN` or the config file at its default place (`MIMAMORI_CONFIG`); if the service runs
+with `--config`, set `MIMAMORI_CONFIG` to that file instead. Docker does not restart an unhealthy
+container: when the scheduler is stuck, mimamori exits by itself and the restart policy starts it
+again (the systemd unit's `Restart=on-failure` does the same).
 
 ## Proxmox LXC
 
