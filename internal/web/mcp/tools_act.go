@@ -618,12 +618,12 @@ func (s *server) mcpIgnore() actFn[mcpIgnoreIn, mcpIgnoreOut] {
 
 type mcpFixIn struct {
 	SeriesID      int64  `json:"series_id"`
-	Problem       string `json:"problem" jsonschema:"folder (files are mapped to another folder), name (releases use another title) or release (releases are matched here that belong to another show)"`
+	Problem       string `json:"problem" jsonschema:"folder (files are mapped to another folder), name (releases use another title), unidentified (a release that matched no show belongs to series_id) or release (releases are matched here that belong to another show)"`
 	Folder        string `json:"folder,omitempty" jsonschema:"for problem folder: the library-relative folder"`
 	Clear         bool   `json:"clear,omitempty" jsonschema:"for problem folder: remove the folder mapping"`
 	Title         string `json:"title,omitempty" jsonschema:"for problem name: the title releases use"`
-	InfoHash      string `json:"infohash,omitempty" jsonschema:"for problem release: one release that belongs to other_series_id"`
-	Prefix        string `json:"prefix,omitempty" jsonschema:"for problem release: releases starting with this name belong to other_series_id"`
+	InfoHash      string `json:"infohash,omitempty" jsonschema:"one release: for problem unidentified it belongs to series_id, for problem release to other_series_id"`
+	Prefix        string `json:"prefix,omitempty" jsonschema:"instead of infohash: all releases starting with this name"`
 	OtherSeriesID int64  `json:"other_series_id,omitempty" jsonschema:"for problem release: the show they belong to"`
 }
 
@@ -652,8 +652,12 @@ func (s *server) mcpFix() actFn[mcpFixIn, mcpFixOut] {
 			return mcpFixOut{}, "", err
 		}
 		next := "The next library scan or check applies it."
-		if in.Problem == "name" || in.Problem == "release" {
+		switch in.Problem {
+		case "name", "release":
 			next = "Search releases again (search_releases) or wait for the next check."
+		case "unidentified":
+			// The series' own titles do not find it: that is why it was not identified.
+			next = "Search the series with the release's title as query (search_releases), then plan_download with its infohash, or wait until a check sees it again."
 		}
 		if in.Problem == "folder" && !in.Clear {
 			msg = "The folder is locked to this series." // the answer quotes the folder name, which a file's author chose
@@ -804,7 +808,7 @@ var mcpActTools = []mcpTool{
 		route.RateUnlimited, mcp.ToolAnnotations{}, []string{"series_id", "episodes", "range", "how", "replace"},
 		func(in mcpIgnoreIn) string { return seriesTarget(in.SeriesID) }, (*server).mcpIgnore),
 	actTool("fix_match", "Fix a wrong match",
-		"Fix a series that is matched wrongly: a folder mapping, a title releases use, or releases that belong to another show. It never merges series. Use list_unmatched to find folders and files to fix; the next scan (run_now scan_only) applies it.",
+		"Fix a series that is matched wrongly: a folder mapping, a title releases use, a release that matched no show, or releases that belong to another show. It never merges series. Use list_unmatched to find folders and files to fix (the next scan, run_now scan_only, applies it) and list_unidentified to find releases.",
 		route.RateUnlimited, mcp.ToolAnnotations{DestructiveHint: boolPtr(false)},
 		[]string{"series_id", "problem", "folder", "clear", "title", "infohash", "prefix", "other_series_id"},
 		func(in mcpFixIn) string { return seriesTarget(in.SeriesID) }, (*server).mcpFix),

@@ -83,14 +83,14 @@ service behind TLS (see the reverse proxy section of
 Which tools a client sees depends on the token's scope.
 
 - `read`: `server_info`, `get_status`, `search_catalog`, `get_series`, `list_wanted`,
-  `list_downloads`, `list_approvals`, `list_unmatched`, `show_layout`, `get_calendar`, `explain`, `get_settings`.
+  `list_downloads`, `list_approvals`, `list_unmatched`, `list_unidentified`, `show_layout`, `get_calendar`, `explain`, `get_settings`.
 - `act`: `add_library_series`, `follow_series`, `unfollow_series`, `complete_series`, `update_list_entry`, `set_series_download`, `search_releases`,
   `plan_download`, `grab`, `approve`, `reject`, `ignore_episode`, `fix_match`, `set_show_mapping`, `reorganise`, `remove_download`, `run_now`.
 - `admin`: `set_download_preset`, `set_quality_preset`, `set_language`, `set_mode`,
   `list_connections`, `test_connection`, `set_credential`, `clear_credential`,
   `add_connection`, `set_follow_target`.
 - Resources: `mimamori://docs/options`, `mimamori://settings`, `mimamori://activity`.
-- Prompts: `setup` (admin), `why_not_downloaded` (read), `catch_up` (act), `match_library` (act) and `normalize_library` (act).
+- Prompts: `setup` (admin), `why_not_downloaded` (read), `catch_up` (act), `match_library` (act), `match_releases` (act) and `normalize_library` (act).
 
 A grab is two steps: `plan_download` previews the releases, then `grab` uses the preview's
 `preview_id`. The agent can show you what it is about to do before it does it.
@@ -113,6 +113,13 @@ client, Jellyfin, the release sources) is not added by the tool: the answer name
   back.
 - **"Switch to 1080p."** Needs `admin`. The agent calls `set_quality_preset`. From a custom
   setup it changes nothing and asks first (`needs_confirm`) unless you agree.
+
+- **Match the releases mimamori did not recognise.** Needs `act`. Run the `match_releases` prompt:
+  the agent compares the names from `list_unidentified` with the shows that miss episodes, saves a
+  clear match with `fix_match` (later releases with that name are then recognised without the agent)
+  and reports the rest. mimamori has no model of its own, so any MCP client works, one with a local
+  model too. To run it unattended, start the client from a timer and keep `mode = "approve"`: a wrong
+  match then waits in the approval queue instead of downloading.
 
 ## 6. Security notes
 

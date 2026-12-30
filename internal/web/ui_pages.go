@@ -204,41 +204,6 @@ func (s *Server) computeUnmappedFolders(ctx context.Context, all []api.SeriesVie
 	return out, nil
 }
 
-type releaseRow struct {
-	RunID    int64
-	InfoHash string
-	Title    string
-	Verdict  string
-	Reasons  []string
-}
-
-// unidentifiedReleases returns the releases of the latest runs that could not be tied to a series.
-func (s *Server) unidentifiedReleases(r *http.Request, limit int) ([]releaseRow, error) {
-	runs, err := s.o.Store.ListRuns(r.Context(), 5)
-	if err != nil {
-		return nil, err
-	}
-	seen := map[string]bool{}
-	out := []releaseRow{}
-	for _, run := range runs {
-		ds, err := s.o.Store.ListDecisions(r.Context(), run.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, d := range api.DecisionViews(r.Context(), s.o.Store, ds) {
-			if d.SeriesID != nil || seen[d.InfoHash] {
-				continue
-			}
-			seen[d.InfoHash] = true
-			out = append(out, releaseRow{d.RunID, d.InfoHash, d.Title, d.Verdict, d.Reasons})
-			if len(out) == limit {
-				return out, nil
-			}
-		}
-	}
-	return out, nil
-}
-
 type attentionRow struct {
 	Series  api.SeriesView
 	Reasons []string
@@ -1943,14 +1908,15 @@ func airingWords(status string) string {
 	return strings.ToLower(strings.ReplaceAll(status, "_", " "))
 }
 
-// unidentifiedPage is GET /diagnostics/unidentified: the releases of the latest runs that
+// unidentifiedPage is GET /diagnostics/unidentified: the names of recent releases that
 // matched no series.
 func (s *Server) unidentifiedPage(w http.ResponseWriter, r *http.Request) error {
-	rows, err := s.unidentifiedReleases(r, 50)
+	names, err := s.unidentifiedReleases(r.Context())
 	if err != nil {
 		return err
 	}
-	s.render(w, r, http.StatusOK, "unidentified", "Unidentified releases", "diagnostics", rows)
+	d := unidentifiedPageData{Total: len(names), Names: names[:min(len(names), unidentifiedPageNames)]}
+	s.render(w, r, http.StatusOK, "unidentified", "Unidentified releases", "diagnostics", d)
 	return nil
 }
 

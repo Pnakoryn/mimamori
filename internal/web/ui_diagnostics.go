@@ -33,7 +33,7 @@ var diagnosticsPages = []diagnosticsPage{
 	{"Group priority", "/groups", "Preferred release groups, globally and per series."},
 	{"Download gates", "/settings/gates", "The chain that decides which missing episodes are downloaded."},
 	{"Agent activity", "/diagnostics/activity", "What API tokens and other agents did."},
-	{"Unidentified releases", "/diagnostics/unidentified", "Releases of the latest runs that matched no series, with a pin button."},
+	{"Unidentified releases", "/diagnostics/unidentified", "Recent releases that matched no series, with a pin button."},
 	{"Other ID conflicts", "/diagnostics/conflicts", "Conflicts between the sources that do not hold planning."},
 }
 

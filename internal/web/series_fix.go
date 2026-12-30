@@ -27,6 +27,9 @@ const (
 	fixFolder  = "folder"  // the files are mapped to another folder
 	fixName    = "name"    // releases of this show use another title
 	fixRelease = "release" // releases are matched to this show that belong to another
+	// fixUnidentified: releases matched no show and belong to this one (the fix_match tool; the
+	// UI pins them from the list of unidentified releases).
+	fixUnidentified = "unidentified"
 )
 
 type fixPageData struct {
@@ -85,7 +88,8 @@ type fixInput struct {
 	Clear  bool
 	// Title is the title releases of the show use (fixName).
 	Title string
-	// PinKind (infohash or prefix) and Key name the releases that belong to Other (fixRelease).
+	// PinKind (infohash or prefix) and Key name the releases that belong to Other (fixRelease) or to
+	// the series itself (fixUnidentified).
 	PinKind string
 	Key     string
 	Other   int64
@@ -133,6 +137,14 @@ func (s *Server) applyFix(ctx context.Context, id int64, in fixInput) (string, e
 			return "", err
 		}
 		return "Releases with that title are now recognised as this series.", nil
+	case fixUnidentified:
+		if err := s.pinFor(ctx, id, in.PinKind, strings.TrimSpace(in.Key)); err != nil {
+			return "", err
+		}
+		if in.PinKind == string(store.PinInfoHash) {
+			return "That release is now recognised as this series.", nil
+		}
+		return "Releases starting with that name are now recognised as this series.", nil
 	case fixRelease:
 		if in.Other <= 0 || in.Other == id {
 			return "", badRequest("choose the show these releases belong to")

@@ -144,11 +144,22 @@ func (r *repo) ListRecentReleases(ctx context.Context, seriesIDs []int64, since 
 	}
 	args = append(args, since.Unix())
 	marks := strings.TrimSuffix(strings.Repeat("?,", len(seriesIDs)), ",")
+	return r.queryReleases(ctx, `WHERE series_id IN (`+marks+`) AND last_seen >= ? ORDER BY last_seen DESC, infohash`, args...)
+}
+
+// ListUnidentifiedReleases returns the releases tied to no series that a source reported at
+// or after since, newest first, at most limit of them.
+func (r *repo) ListUnidentifiedReleases(ctx context.Context, since time.Time, limit int) ([]Release, error) {
+	return r.queryReleases(ctx, `WHERE series_id IS NULL AND last_seen >= ?
+		ORDER BY last_seen DESC, infohash LIMIT ?`, since.Unix(), limit)
+}
+
+// queryReleases lists releases by the rest of the query, where.
+func (r *repo) queryReleases(ctx context.Context, where string, args ...any) ([]Release, error) {
 	rows, err := r.r.QueryContext(ctx, `SELECT infohash, source, title, link, view_url, size, seeders,
-		leechers, trusted, remake, pub_date, first_seen, last_seen FROM releases
-		WHERE series_id IN (`+marks+`) AND last_seen >= ? ORDER BY last_seen DESC, infohash`, args...)
+		leechers, trusted, remake, pub_date, first_seen, last_seen FROM releases `+where, args...)
 	if err != nil {
-		return nil, fmt.Errorf("store: list recent releases: %w", err)
+		return nil, fmt.Errorf("store: list releases: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	var out []Release
@@ -160,7 +171,7 @@ func (r *repo) ListRecentReleases(ctx context.Context, seriesIDs []int64, since 
 		)
 		if err := rows.Scan(&rel.InfoHash, &rel.Source, &rel.Title, &rel.Link, &rel.ViewURL, &rel.Size,
 			&rel.Seeders, &rel.Leechers, &rel.Trusted, &rel.Remake, &pub, &first, &last); err != nil {
-			return nil, fmt.Errorf("store: list recent releases: %w", err)
+			return nil, fmt.Errorf("store: list releases: %w", err)
 		}
 		if pub.Valid {
 			t := time.Unix(pub.Int64, 0).UTC()

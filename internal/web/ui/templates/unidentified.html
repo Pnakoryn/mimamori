@@ -1,19 +1,23 @@
 {{/* SPDX-License-Identifier: GPL-3.0-or-later */}}
 {{define "content"}}
 <p class="crumb"><a href="/diagnostics">{{icon "left"}}Diagnostics</a></p>
-<h1>Unidentified releases <span class="count">{{len .Data}}</span></h1>
+<h1>Unidentified releases <span class="count">{{.Data.Total}}</span></h1>
 <div id="unidentified">
-  <p class="muted small">From the latest runs: releases that matched no series.</p>
-  {{if .Data}}
+  <p class="muted small">Names of releases seen in the last 2 days that matched no series, the closest matches first. Most belong to shows you don't follow.</p>
+  {{if .Data.Names}}
+  {{if lt (len .Data.Names) .Data.Total}}<p class="muted small">The first {{len .Data.Names}} are shown.</p>{{end}}
   <ul class="plain">
-    {{range .Data}}
-    <li><span class="rel">{{if .Title}}{{.Title}}{{else}}<code>{{.InfoHash}}</code>{{end}}</span>
-      <span class="muted">— {{join .Reasons "; "}}</span>
-      <a class="btn" href="/releases/pin?infohash={{.InfoHash | urlquery}}&amp;from=unidentified">Pin…</a>
-      <a href="/runs/{{.RunID}}">run #{{.RunID}}</a></li>
+    {{range .Data.Names}}
+    {{$n := .}}
+    {{with index .Releases 0}}
+    <li><span class="rel">{{.Title}}</span>
+      {{if gt $n.Count 1}}<span class="muted">{{$n.Count}} releases</span>{{end}}
+      {{if $n.Candidates}}<span class="muted">— maybe {{range $i, $c := $n.Candidates}}{{if $i}}, {{end}}<a href="/series/{{$c.SeriesID}}">{{$c.Title}}</a>{{end}}</span>{{end}}
+      <a class="btn" href="/releases/pin?infohash={{.InfoHash | urlquery}}&amp;from=unidentified">Pin…</a></li>
+    {{end}}
     {{end}}
   </ul>
-  {{else}}{{template "emptyhelp" (list "None." "Releases from a run that matched no series show up here." "" "")}}{{end}}
+  {{else}}{{template "emptyhelp" (list "None." "Releases that matched no series show up here after a check." "" "")}}{{end}}
 </div>
 {{end}}
 {{template "base" .}}

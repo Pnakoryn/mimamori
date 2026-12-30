@@ -42,6 +42,9 @@ type Backend interface {
 	Attention(ctx context.Context) ([]Attention, error)
 	// Unmapped are the library folders no series is mapped to, as the UI lists them.
 	Unmapped(ctx context.Context) ([]UnmappedFolder, error)
+	// Unidentified are the names of recent releases that matched no series, the best guess
+	// first, as the UI lists them.
+	Unidentified(ctx context.Context) ([]UnidentifiedName, error)
 	SearchCatalog(ctx context.Context, q string) ([]follow.CatalogResult, error)
 	Series(ctx context.Context, id int64) (*Series, error)
 	Wanted(ctx context.Context, seriesID int64) ([]wanted.Item, error)
@@ -310,4 +313,32 @@ type UnmappedFolder struct {
 	// Suggestion is a series ID, 0 for none.
 	Suggestion int64
 	Candidates []int64
+}
+
+// UnidentifiedName is the show name of recent releases that matched no series.
+type UnidentifiedName struct {
+	// Name, Season and Part are what the release names say; Season and Part are 0 when they
+	// say nothing.
+	Name         string
+	Season, Part int
+	// Count is how many releases use the name; Releases are the newest of them.
+	Count    int
+	Releases []UnidentifiedRelease
+	// Candidates are the closest known shows, best first. Notes say why the best one was not
+	// taken.
+	Candidates []UnidentifiedCandidate
+	Notes      []string
+}
+
+// UnidentifiedRelease is one release of an UnidentifiedName.
+type UnidentifiedRelease struct {
+	InfoHash string `json:"infohash"`
+	Title    string `json:"title"`
+}
+
+// UnidentifiedCandidate is a known show whose titles resemble an UnidentifiedName.
+type UnidentifiedCandidate struct {
+	SeriesID   int64   `json:"series_id"`
+	Title      string  `json:"title"`
+	Confidence float64 `json:"confidence"`
 }
