@@ -111,6 +111,16 @@ func (s *Service) log() *slog.Logger {
 
 func cacheKey(seriesID int64) string { return fmt.Sprintf("manual:search:%d", seriesID) }
 
+// Engine builds a fresh recognition engine over the catalog, so aliases and pins changed a
+// moment ago apply.
+func (s *Service) Engine(ctx context.Context) (*recognition.Engine, error) {
+	eng := recognition.NewEngine(recognition.Options{Relations: s.Relations})
+	if err := (&recognition.Editor{Store: s.Store, Engine: eng}).Reload(ctx); err != nil {
+		return nil, err
+	}
+	return eng, nil
+}
+
 // planner builds a planner for one series' search or judgement: a fresh recognition engine
 // and rules engine, so aliases, pins and rules changed a moment ago apply.
 func (s *Service) planner(ctx context.Context) (*planner.Planner, *config.Config, error) {
@@ -118,8 +128,8 @@ func (s *Service) planner(ctx context.Context) (*planner.Planner, *config.Config
 		return nil, nil, ErrNoSource
 	}
 	cfg := s.Config(ctx)
-	eng := recognition.NewEngine(recognition.Options{Relations: s.Relations})
-	if err := (&recognition.Editor{Store: s.Store, Engine: eng}).Reload(ctx); err != nil {
+	eng, err := s.Engine(ctx)
+	if err != nil {
 		return nil, nil, err
 	}
 	if _, err := rules.Seed(ctx, s.Store, cfg.Preferences); err != nil {

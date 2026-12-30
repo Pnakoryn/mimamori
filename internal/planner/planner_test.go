@@ -265,6 +265,28 @@ func TestWeeklyEpisodeFromFeed(t *testing.T) {
 	}
 }
 
+// A feed release that matches no series gets no decision; the stored release is what says it
+// was not identified (the list of unidentified releases reads it).
+func TestUnknownFeedReleaseIsStoredNotDecided(t *testing.T) {
+	e := newEnv(t, frieren)
+	other := single("SubsPlease", "Some Other Show", 3, 1080)
+	known := single("SubsPlease", frieren.romaji, 7, 1080)
+	e.answer("u=SubsPlease", known, other)
+	p := e.plan(Request{Wanted: []wanted.Result{want(frieren.id, 7)}})
+	for _, d := range p.Decisions(1) {
+		if d.InfoHash == hash(other.Title) || d.SeriesID == nil {
+			t.Errorf("a decision about an unidentified release: %+v", d)
+		}
+	}
+	rels, err := e.st.ListUnidentifiedReleases(t.Context(), time.Now().Add(-time.Hour), 10) // the fake source stores at the real time
+	if err != nil || len(rels) != 1 || rels[0].Title != other.Title {
+		t.Errorf("unidentified releases %+v, %v, want only %q", rels, err, other.Title)
+	}
+	if rels, err := e.st.ListUnidentifiedReleases(t.Context(), time.Now().Add(time.Hour), 10); err != nil || len(rels) != 0 {
+		t.Errorf("releases seen before since: %+v, %v", rels, err)
+	}
+}
+
 func TestFinishedShowBackfillByBatch(t *testing.T) {
 	e := newEnv(t, bocchi)
 	b := batch("SubsPlease", bocchi.romaji, 1, 12, 1080)

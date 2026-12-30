@@ -20,8 +20,8 @@ func TestMCPPromptsByScope(t *testing.T) {
 
 	for scope, want := range map[store.Scope][]string{
 		store.ScopeRead:  {"why_not_downloaded"},
-		store.ScopeAct:   {"catch_up", "match_library", "normalize_library", "why_not_downloaded"},
-		store.ScopeAdmin: {"catch_up", "match_library", "normalize_library", "setup", "why_not_downloaded"},
+		store.ScopeAct:   {"catch_up", "match_library", "match_releases", "normalize_library", "why_not_downloaded"},
+		store.ScopeAdmin: {"catch_up", "match_library", "match_releases", "normalize_library", "setup", "why_not_downloaded"},
 	} {
 		cs := e.session("p-"+string(scope), scope)
 		res, err := cs.ListPrompts(context.Background(), nil)
@@ -120,5 +120,28 @@ func TestMatchLibraryPromptAndDescriptions(t *testing.T) {
 		if !found {
 			t.Errorf("no tool %s", tool)
 		}
+	}
+}
+
+// TestMatchReleasesPrompt: the prompt names tools that exist and says to skip when unsure.
+func TestMatchReleasesPrompt(t *testing.T) {
+	i := slices.IndexFunc(mcpPrompts, func(p mcpPrompt) bool { return p.p.Name == "match_releases" })
+	if i < 0 {
+		t.Fatal("no match_releases prompt")
+	}
+	txt := mcpPrompts[i].text(nil)
+	for _, w := range []string{"list_wanted", "list_unidentified", "get_series", "search_catalog", "fix_match"} {
+		if !strings.Contains(txt, w) {
+			t.Errorf("match_releases text lacks %q", w)
+		}
+		if !slices.ContainsFunc(mcpTools, func(tl mcpTool) bool { return tl.name == w }) {
+			t.Errorf("no tool %s", w)
+		}
+	}
+	if !strings.Contains(txt, "at most 20 names") || !strings.Contains(txt, "never guess") {
+		t.Errorf("match_releases text: %s", txt)
+	}
+	if !strings.Contains(mcpPrompts[i].text(map[string]string{"limit": "3"}), "at most 3 names") {
+		t.Error("limit argument is ignored")
 	}
 }

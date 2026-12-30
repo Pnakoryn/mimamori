@@ -340,6 +340,10 @@ func (b toolBackend) Unmapped(ctx context.Context) ([]mcp.UnmappedFolder, error)
 	return out, nil
 }
 
+func (b toolBackend) Unidentified(ctx context.Context) ([]mcp.UnidentifiedName, error) {
+	return b.s.unidentifiedReleases(ctx)
+}
+
 func (b toolBackend) ApplyLayout(ctx context.Context, moves []layout.Move) (int, []layout.Move, error) {
 	return layout.Apply(ctx, b.s.o.Store, b.s.o.Client, b.s.effective(ctx).LibraryRoot, moves, b.s.now())
 }

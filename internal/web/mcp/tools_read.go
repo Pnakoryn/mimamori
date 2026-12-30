@@ -75,6 +75,8 @@ var mcpReadTools = []mcpTool{
 		route.RateUnlimited, (*server).mcpShowLayout),
 	readTool("list_unmatched", "List unmatched library items", "Library folders no series is mapped to (with the scanner's suggestion, candidates, notes and some file names) and unknown files in mapped folders. Paged. Fix with fix_match, add_library_series or follow_series, then check with run_now scan_only. The match_library prompt walks through this.",
 		route.RateUnlimited, (*server).mcpListUnmatched),
+	readTool("list_unidentified", "List unidentified releases", "Names of recent releases (last 2 days) that matched no known show and are never downloaded, grouped by name, with the closest known shows; the best guess first. Most belong to shows nobody here follows. Paged. Fix one with fix_match (problem name, or unidentified for a single release). The match_releases prompt walks through this.",
+		route.RateUnlimited, (*server).mcpListUnidentified),
 	readTool("list_downloads", "List downloads", "The torrents added, newest first, with state and progress. Paged.",
 		route.RateUnlimited, (*server).mcpListDownloads),
 	readTool("list_approvals", "List approvals", "The approval queue (default: pending picks), with the reasons. Paged. Pass a row's approval_id to approve or reject.",
@@ -684,4 +686,33 @@ func (s *server) mcpListUnmatched(ctx context.Context, _ *mcp.CallToolRequest, i
 		nfi = 0
 	}
 	return p, fmt.Sprintf("%d unmatched folders and %d unmatched files. ", nf, nfi) + pageText(p, "items"), nil
+}
+
+// --- list_unidentified ---
+
+type mcpUnidentified struct {
+	Name       string                  `json:"name"`
+	Season     int                     `json:"season,omitempty"`
+	Part       int                     `json:"part,omitempty"`
+	Count      int                     `json:"count"`
+	Releases   []UnidentifiedRelease   `json:"releases"`
+	Candidates []UnidentifiedCandidate `json:"candidates"`
+	Notes      []string                `json:"notes,omitempty"`
+}
+
+func (s *server) mcpListUnidentified(ctx context.Context, _ *mcp.CallToolRequest, in listInput) (route.Page[mcpUnidentified], string, error) {
+	var zero route.Page[mcpUnidentified]
+	names, err := s.Backend.Unidentified(ctx)
+	if err != nil {
+		return zero, "", err
+	}
+	items := make([]mcpUnidentified, 0, len(names))
+	for _, n := range names {
+		items = append(items, mcpUnidentified(n))
+	}
+	p, err := route.Paginate(items, in.Limit, in.Cursor)
+	if err != nil {
+		return zero, "", err
+	}
+	return p, pageText(p, "unidentified names"), nil
 }

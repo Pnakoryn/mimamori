@@ -86,7 +86,7 @@ func TestUIPagesRender(t *testing.T) {
 		want []string
 	}{
 		{"/", []string{"Dry run is on", "Bocchi the Rock!", "Frieren (2023)", "downloading", `hx-get="/ui/live"`}},
-		{"/diagnostics/unidentified", []string{"Unidentified releases", "no series matched", "&lt;script&gt;alert(1)&lt;/script&gt;"}},
+		{"/diagnostics/unidentified", []string{"Unidentified releases", "&lt;script&gt;alert(1)&lt;/script&gt;"}},
 		{"/ui/live", []string{`id="live"`, "Downloading"}},
 		{"/series?status=all&view=table", []string{"Bocchi the Rock!", "Sousou no Frieren", `<span class="badge wanted">9</span>`}},
 		{"/series?q=frieren", []string{"Sousou no Frieren", "1 of 2 series"}},

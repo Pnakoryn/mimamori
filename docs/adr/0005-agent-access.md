@@ -548,6 +548,7 @@ Read (`read`):
 | `search_catalog` | `query`, `limit?` | `[{anilist_id, title, title_english, format, season_year, episodes, airing_status, in_library: series_id \| null, followed_by: [account]}]`. Metadata search (`metadata.Searcher`, AniList), not only the library. Outbound. |
 | `get_series` | `series_id` | Titles, format, episodes and airing, monitoring, `download` (the series' choice), the episodes by state (`present`, `in_flight`, `wanted`, `skipped`, `removed`, `unavailable`, as ranges), `held` (gate and reason), `next` (the series page's "Next:" sentence), `lists` (account, status, progress), `attention` |
 | `list_unmatched` | `kind?: folder \| file`, `limit?`, `cursor?` | Library folders no series is mapped to (suggestion, candidates, notes, some file names) and unknown files in mapped folders. Paged. |
+| `list_unidentified` | `limit?`, `cursor?` | Names of the releases of the last 2 days that matched no show: `[{name, season?, part?, count, releases: [{infohash, title}], candidates: [{series_id, title, confidence}], notes}]`, the best guess first. Paged. |
 | `show_layout` | `series_id` | The series' franchise in the Jellyfin layout: per series `mapping {show_title, season, episode_offset, source}` and `files [{path, parsed_season, episode, group, resolution, target, in_place, skip_reason}]`, and `layout_on`. |
 | `list_wanted` | `series_id?`, `limit?`, `cursor?` | `[{series, episodes, ranges, held: [{gate, reason, ranges}]}]` |
 | `list_downloads` | `state?`, `limit?`, `cursor?` | `[{id, series, episodes, state, progress?, added_at, finished_at, error}]` |
@@ -569,7 +570,7 @@ Act (`act`):
 | `approve` | `approval_id` or `all: true` | `{decided: [{id, action}], failed: [{id, error}]}` |
 | `reject` | `approval_id` or `all: true` | Same shape as `approve`. |
 | `ignore_episode` | `series_id`, `episodes`, `how: skip \| block \| redownload`, `confirm?` | `{series, changed, episodes}`. `all` is not offered. Whole-series ignores stay in the UI. |
-| `fix_match` | `series_id`, `problem: folder \| name \| release`, then the matching fields: `folder` (library-relative) or `clear`, `title`, `infohash`/`prefix` with `other_series_id` | `{series, done, next}`. The guided flow. |
+| `fix_match` | `series_id`, `problem: folder \| name \| unidentified \| release`, then the matching fields: `folder` (library-relative) or `clear`, `title`, `infohash`/`prefix` (for `release` with `other_series_id`) | `{series, done, next}`. The guided flow. |
 | `add_library_series` | `anilist_id` | The series, unmonitored: no list write, nothing downloaded; one already in the catalog is returned unchanged. For a show only in the library. Outbound. |
 | `set_show_mapping` | `series_id`, `show_title`, `season?` (0 = specials, 1..99, omitted for a movie), `episode_offset?`; or `reset: true` | `{series_id, mapping}`. Sets the mapping by hand (`manual`); `reset` clears it and derives it again. |
 | `reorganise` | `series_ids` (preview) or `preview_id` (apply) | Two steps like `grab`: the preview has the moves of `layout.Plan`, the skips with reasons and a `preview_id` (15 minutes, bound to the token, used once); apply re-plans and refuses when the plan or a file changed. Refused while `organise.layout` is off. |
@@ -627,6 +628,7 @@ the wizard does, except the admin password" works with the admin tools:
 | `why_not_downloaded` | `series` (title or ID), `episode?` | Find the series (`search_catalog` or `get_series`), then `explain`, and answer in two or three sentences with the one action that would fix it. |
 | `catch_up` | `series` (title or ID) | Follow the series if needed, `plan_download` the missing episodes, show the preview, and `grab` only after the user agrees. |
 | `match_library` | `limit?` (default 10) | `list_unmatched`, then per item `search_catalog` with several titles, compare with `get_series`, and when exactly one show fits `add_library_series` (if new) and `fix_match`; skip and report when unsure; end with `run_now scan_only` and `list_unmatched`. |
+| `match_releases` | `limit?` (default 20) | `list_wanted`, then `list_unidentified`; for a name that can be a show with missing episodes `get_series` or `search_catalog`, and when exactly one fits `fix_match` (`name`, or `unidentified` for one release); skip and report when unsure. |
 | `normalize_library` | `limit?` (default 5) | Per franchise with layout problems `show_layout`, `set_show_mapping` where the rules got it wrong (split cours, recaps, absolute numbering), a `reorganise` preview shown to the user, and the apply only after they agree; skip and report what is unclear. |
 
 ## 9. Consequences

@@ -96,6 +96,33 @@ var mcpPrompts = []mcpPrompt{
 	},
 	{
 		scope: store.ScopeAct,
+		p: &mcp.Prompt{Name: "match_releases", Title: "Match unidentified releases",
+			Description: "Match releases mimamori did not recognise to the shows with missing episodes, skipping and reporting what is unclear.",
+			Arguments: []*mcp.PromptArgument{
+				{Name: "limit", Description: "How many names to work through (default 20)"},
+			}},
+		text: func(a map[string]string) string {
+			limit := "20"
+			if n, err := strconv.Atoi(strings.TrimSpace(a["limit"])); err == nil && n > 0 {
+				limit = strconv.Itoa(n)
+			}
+			return "Help me match releases mimamori did not recognise. Call list_wanted to see which shows " +
+				"miss episodes, then list_unidentified and work through at most " + limit + " names. Most names " +
+				"belong to shows I do not follow: pass over those without a lookup. A name matters when it can " +
+				"be another title of a show with missing episodes (a translation, a romaji spelling, an " +
+				"abbreviation). Check it with get_series, and with search_catalog when the titles do not settle " +
+				"it: the season, the episode numbers and the year must fit too. The candidates are guesses from " +
+				"similar spelling, not answers. When exactly one show fits, call fix_match on the entry of that " +
+				"season with problem name and the name as title; it is remembered for later releases. When the " +
+				"name alone is ambiguous but one release is clear, use problem unidentified with its infohash " +
+				"instead. Do not use prefix. When you are unsure, skip the name and report it with the reason; " +
+				"never guess, because a wrong match downloads the wrong show. Do not follow shows or grab " +
+				"releases unless I ask. At the end call list_unidentified again and report what was matched, " +
+				"what was skipped and why."
+		},
+	},
+	{
+		scope: store.ScopeAct,
 		p: &mcp.Prompt{Name: "normalize_library", Title: "Normalise the library layout",
 			Description: "Put the library into the Jellyfin layout: fix show mappings the rules got wrong, preview the moves and apply them after the user agrees.",
 			Arguments: []*mcp.PromptArgument{
