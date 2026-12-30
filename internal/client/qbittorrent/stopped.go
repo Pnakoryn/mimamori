@@ -114,7 +114,12 @@ func (c *Client) info(ctx context.Context, hash string) (*torrentInfo, error) {
 // stop stops a torrent: torrents/stop from WebUI API 2.11 (qBittorrent 5) on,
 // torrents/pause before. When the endpoint is missing (404) the other one is tried.
 func (c *Client) stop(ctx context.Context, hash string) error {
-	paths := []string{"/api/v2/torrents/stop", "/api/v2/torrents/pause"}
+	return c.startStop(ctx, hash, "/api/v2/torrents/stop", "/api/v2/torrents/pause")
+}
+
+// startStop posts hash to the endpoint v5 (qBittorrent 5) or its older name v4.
+func (c *Client) startStop(ctx context.Context, hash, v5, v4 string) error {
+	paths := []string{v5, v4}
 	if !c.hasStopAPI(ctx) {
 		paths[0], paths[1] = paths[1], paths[0]
 	}

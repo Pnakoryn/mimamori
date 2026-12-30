@@ -60,6 +60,7 @@ func (d *Dispatcher) Track(ctx context.Context) (*TrackReport, error) {
 	if d.opts.DryRun {
 		return rep, nil
 	}
+	d.recoverPending(ctx)
 	ts, err := d.dl.List(ctx, client.Tag)
 	if err != nil {
 		return nil, fmt.Errorf("dispatch: list client: %w", err)
@@ -230,7 +231,7 @@ func (d *Dispatcher) update(ctx context.Context, row store.Download, t client.To
 			row.StalledSince = &now
 		case now.Sub(*row.StalledSince) >= d.opts.StallTimeout:
 			// The partial files are of no use: nothing resumes them, so they go too.
-			if err := d.dl.Remove(ctx, t.Hash, true); err != nil {
+			if err := RemoveUnfinished(ctx, d.st, d.dl, d.opts.Root, row, d.opts.Log); err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}

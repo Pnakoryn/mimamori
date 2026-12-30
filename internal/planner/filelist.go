@@ -88,18 +88,39 @@ func FetchTorrent(ctx context.Context, sourceName, link string) (source.Download
 	return source.Download{Torrent: b}, nil
 }
 
-// pending is a candidate whose episodes a file list may give.
+// pending is a candidate whose file list is needed: to give its episodes, or (eps set) to
+// download only some of them.
 type pending struct {
 	t    *target
 	idx  int // into run.cands
 	rank int
+	eps  []int
+}
+
+// torrentMap is a torrent's file list with its video files mapped to the series' episodes.
+type torrentMap struct {
+	files []torrentfile.File
+	video []fileEpisodes
+}
+
+// noSelectTTL is how long a torrent whose files the client could not select is planned as a
+// whole again (or not at all) instead of being tried the same way every run.
+const noSelectTTL = 24 * time.Hour
+
+func noSelectKey(infoHash string) string { return "planner:noselect:" + strings.ToLower(infoHash) }
+
+// MarkUnselectable records that the client could not select files of the torrent: for a day
+// the planner does not ask for a part of it.
+func MarkUnselectable(ctx context.Context, st Store, infoHash string) error {
+	return st.CacheSet(ctx, noSelectKey(infoHash), []byte("1"), noSelectTTL)
 }
 
 // resolve reads the episodes of the series' candidates that have none from their torrents'
 // file lists, best-ranked first: candidates the rules accept, identified, not downloaded
 // before, with no episode numbers in the name. It sets Match.Episodes on the ones whose
 // files give one gap-free range of the series, and notes on the target why the others stay
-// unknown. Only store failures and cancellation are errors.
+// unknown. When the client can select files it then reads the lists of the batches of which
+// only a part is wanted (target.maps). Only store failures and cancellation are errors.
 func (r *run) resolve(ctx context.Context, ids ...int64) error {
 	if r.pl.opts.FetchTorrent == nil {
 		return nil
@@ -117,16 +138,26 @@ func (r *run) resolve(ctx context.Context, ids ...int64) error {
 		res := r.pl.rules.Evaluate(cands)
 		for i := range cands {
 			c := &cands[i]
-			_, downloaded := r.dl[c.Release.InfoHash]
-			if !res[i].Accepted || !c.Match.Identified || downloaded || c.Match.Episodes != nil || unmatchedNumbers(c) {
+			st, downloaded := r.dl[c.Release.InfoHash]
+			if !res[i].Accepted || !c.Match.Identified || unmatchedNumbers(c) {
 				continue
 			}
-			if eps, _ := episodesOf(c, t.series); len(eps) == 0 {
-				todo = append(todo, pending{t: t, idx: t.cands[i], rank: res[i].Rank})
+			eps, _ := episodesOf(c, t.series)
+			switch {
+			case len(eps) == 0:
+				if !downloaded && c.Match.Episodes == nil {
+					todo = append(todo, pending{t: t, idx: t.cands[i], rank: res[i].Rank})
+				}
+			case r.pl.opts.SelectFiles && (!downloaded || st == store.DownloadCompleted) && t.maps[c.Release.InfoHash] == nil &&
+				partlyWanted(eps, t.want):
+				todo = append(todo, pending{t: t, idx: t.cands[i], rank: res[i].Rank, eps: eps})
 			}
 		}
 	}
 	sort.SliceStable(todo, func(i, j int) bool {
+		if a, b := todo[i].eps == nil, todo[j].eps == nil; a != b {
+			return a // unknown episodes first: without the list the release is of no use
+		}
 		if todo[i].rank != todo[j].rank {
 			return todo[i].rank < todo[j].rank
 		}
@@ -138,25 +169,44 @@ func (r *run) resolve(ctx context.Context, ids ...int64) error {
 		}
 		c := &r.cands[p.idx]
 		hash := c.Release.InfoHash
+		if p.t.listWhy == nil {
+			p.t.listWhy, p.t.fromList = map[string]string{}, map[string]string{}
+			p.t.maps, p.t.wholeWhy = map[string]*torrentMap{}, map[string]string{}
+		}
+		if p.eps != nil {
+			m, why, err := r.mapBatch(ctx, c.Release, p.t.series.ID, p.eps)
+			if err != nil {
+				return err
+			}
+			if why != "" {
+				p.t.wholeWhy[hash] = why
+			} else {
+				p.t.maps[hash] = m
+			}
+			continue
+		}
 		files, why, err := r.fileList(ctx, c.Release)
 		if err != nil {
 			return err
 		}
-		var eps release.Episodes
+		var (
+			eps   release.Episodes
+			video []fileEpisodes
+		)
 		if why == "" {
-			_, eps, err = mapFiles(r.pl.ident, files, p.t.series.ID)
+			video, eps, err = mapFiles(r.pl.ident, files, p.t.series.ID)
 			if err != nil {
 				why = "its file list does not give them: " + err.Error()
 			}
-		}
-		if p.t.listWhy == nil {
-			p.t.listWhy, p.t.fromList = map[string]string{}, map[string]string{}
 		}
 		if why != "" {
 			p.t.listWhy[hash] = why
 			continue
 		}
 		c.Match.Episodes = &eps
+		if r.pl.opts.SelectFiles {
+			p.t.maps[hash] = &torrentMap{files: files, video: video}
+		}
 		r.listed[candidateKey(p.t.series.ID, hash)] = eps
 		p.t.fromList[hash] = fmt.Sprintf("episodes %s-%s read from the torrent's file list",
 			strconv.FormatFloat(eps.First, 'f', -1, 64), strconv.FormatFloat(eps.Last, 'f', -1, 64))
@@ -187,9 +237,9 @@ func (r *run) fileList(ctx context.Context, rel source.Release) (files []torrent
 	}
 	switch {
 	case r.fetchDown[host]:
-		return nil, "file list not read: " + rel.Source + " failed earlier in the run", nil
+		return nil, whyNotRead + rel.Source + " failed earlier in the run", nil
 	case r.fetches >= maxTorrentFetches:
-		return nil, fmt.Sprintf("file list not read: limit of %d torrent files per run reached", maxTorrentFetches), nil
+		return nil, fmt.Sprintf(whyNotRead+"limit of %d torrent files per run reached", maxTorrentFetches), nil
 	}
 	r.fetches++
 	d, ferr := r.pl.opts.FetchTorrent(ctx, rel.Source, rel.Link)
@@ -305,4 +355,107 @@ func mapFiles(ident *recognition.Engine, files []torrentfile.File, seriesID int6
 		return nil, span, errors.New("the episodes are not one gap-free range")
 	}
 	return out, span, nil
+}
+
+// partlyWanted reports whether some of the episodes are wanted and some are not.
+func partlyWanted(eps []int, want map[int]bool) bool {
+	n := 0
+	for _, e := range eps {
+		if want[e] {
+			n++
+		}
+	}
+	return n > 0 && n < len(eps)
+}
+
+// Reasons for not knowing a part of a batch that say nothing about the batch itself. It then
+// waits for a later run instead of being downloaded whole.
+const (
+	whyUnselectable = "the client could not select its files; tried again after a day"
+	whyNotRead      = "file list not read: "
+)
+
+func waits(why string) bool { return why == whyUnselectable || strings.HasPrefix(why, whyNotRead) }
+
+// mapBatch reads the file list of a batch that holds the episodes eps. why says why single
+// files of it cannot be chosen: there is no list, the files do not map to exactly these
+// episodes, or the client failed to select them lately.
+func (r *run) mapBatch(ctx context.Context, rel source.Release, seriesID int64, eps []int) (m *torrentMap, why string, err error) {
+	if _, err := r.pl.st.CacheGet(ctx, noSelectKey(rel.InfoHash)); err == nil {
+		return nil, whyUnselectable, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return nil, "", err
+	}
+	files, why, err := r.fileList(ctx, rel)
+	if err != nil || why != "" {
+		return nil, why, err
+	}
+	video, span, err := mapFiles(r.pl.ident, files, seriesID)
+	if err != nil {
+		return nil, err.Error(), nil //nolint:nilerr // an unusable list is an answer, not a failure
+	}
+	if int(span.First) != eps[0] || int(span.Last) != eps[len(eps)-1] {
+		return nil, fmt.Sprintf("its files are episodes %g-%g", span.First, span.Last), nil
+	}
+	return &torrentMap{files: files, video: video}, "", nil
+}
+
+// subtitleExts are the files that belong to an episode without being its video.
+var subtitleExts = []string{".ass", ".ssa", ".srt", ".vtt", ".sub", ".idx", ".sup", ".mks", ".mka"}
+
+// selection is the part of the torrent that holds the wanted episodes; nil when that is all
+// of it. Only a video or subtitle file that surely belongs to other episodes is left out.
+func (m *torrentMap) selection(ident *recognition.Engine, seriesID int64, wanted []int) *store.FileSelection {
+	holds := map[int]release.Episodes{}
+	for _, v := range m.video {
+		holds[v.Index] = v.Episodes
+	}
+	sel := &store.FileSelection{}
+	for i, f := range m.files {
+		if f.Pad {
+			continue
+		}
+		eps, known := holds[i]
+		if !known && slices.Contains(subtitleExts, strings.ToLower(path.Ext(f.Path))) {
+			if g := ident.Identify(release.Parse(path.Base(f.Path))); g.Identified && g.SeriesID == seriesID && g.Episodes != nil {
+				eps, known = *g.Episodes, true
+			}
+		}
+		if known && !slices.ContainsFunc(wanted, func(e int) bool { return eps.First <= float64(e) && float64(e) <= eps.Last }) {
+			sel.Skip = append(sel.Skip, f.Path)
+			continue
+		}
+		sel.Keep = append(sel.Keep, f.Path)
+		sel.Size += f.Size
+	}
+	if len(sel.Skip) == 0 {
+		return nil
+	}
+	return sel
+}
+
+// SelectEpisodes returns the files of a hand-picked batch that hold only the episodes of the
+// pick; all are the episodes the release holds. nil means the whole torrent: the pick covers
+// everything, the client cannot select files, or the file list is not usable. When a later try
+// may get the part, it is an error instead.
+func (pl *Planner) SelectEpisodes(ctx context.Context, p Pick, all []int) (*store.FileSelection, error) {
+	want := map[int]bool{}
+	for _, e := range p.Episodes {
+		want[e] = true
+	}
+	if !pl.opts.SelectFiles || pl.opts.FetchTorrent == nil || !partlyWanted(all, want) {
+		return nil, nil
+	}
+	r := &run{pl: pl, fetchDown: map[string]bool{}}
+	m, why, err := r.mapBatch(ctx, p.Release, p.SeriesID, all)
+	if err != nil {
+		return nil, err
+	}
+	if waits(why) {
+		return nil, fmt.Errorf("cannot download only the chosen episodes: %s", why)
+	}
+	if why != "" {
+		return nil, nil
+	}
+	return m.selection(pl.ident, p.SeriesID, p.Episodes), nil
 }

@@ -50,7 +50,7 @@ func Adapter() client.Adapter {
 
 // capabilities are qBittorrent's (WebUI API v2, 4.x and 5.x).
 var capabilities = client.Capabilities{Magnet: true, TorrentURL: true, TorrentFile: true, Tags: true,
-	Category: true, StoppedAdd: true, IncompleteDir: true}
+	Category: true, StoppedAdd: true, IncompleteDir: true, FileSelection: true}
 
 // Capabilities implements client.Capable.
 func (c *Client) Capabilities() client.Capabilities { return capabilities }

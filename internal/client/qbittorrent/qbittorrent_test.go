@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -52,7 +53,12 @@ type fake struct {
 	// fields they were added with, filtered by tag) and torrents/delete remove them, as
 	// the contract suite needs; otherwise it answers info.
 	stateful bool
-	meta     map[string]map[string]string // hash -> the add's form fields
+	// files answers torrents/files when set; stale is how many listings go on reporting a
+	// complete torrent after filePrio, noPrio makes filePrio change nothing.
+	files  []map[string]any
+	stale  int
+	noPrio bool
+	meta   map[string]map[string]string // hash -> the add's form fields
 }
 
 func newFake() *fake {
@@ -159,7 +165,12 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					f.transient--
 					state = "checkingResumeData"
 				}
-				out = `[{"hash":"` + h + `","name":"t","state":"` + state + `","progress":0}]`
+				progress := 0
+				if f.stale > 0 {
+					f.stale--
+					progress = 1
+				}
+				out = fmt.Sprintf(`[{"hash":%q,"name":"t","state":%q,"progress":%d}]`, h, state, progress)
 			}
 			_, _ = w.Write([]byte(out))
 			return
@@ -170,6 +181,10 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = w.Write([]byte(f.info))
 	case "/api/v2/torrents/files":
+		if f.files != nil {
+			_ = json.NewEncoder(w).Encode(f.files)
+			return
+		}
 		_, _ = w.Write([]byte(`[{"name":"[G] Batch/a.mkv"},{"name":"b.mkv"}]`))
 	case "/api/v2/torrents/stop", "/api/v2/torrents/pause":
 		if (r.URL.Path == "/api/v2/torrents/stop") != f.v5() {
@@ -181,6 +196,37 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.stops = append(f.stops, r.URL.Path+" "+h)
 		if _, ok := f.torrents[h]; ok && !f.stopNoop {
 			f.torrents[h] = f.stoppedState()
+		}
+	case "/api/v2/torrents/filePrio":
+		_ = r.ParseForm()
+		f.posted = append(f.posted, r.URL.Path+" "+r.PostForm.Encode())
+		for _, id := range strings.Split(r.PostForm.Get("id"), "|") {
+			for _, x := range f.files {
+				if fmt.Sprint(x["index"]) == id && !f.noPrio {
+					x["priority"], _ = strconv.Atoi(r.PostForm.Get("priority"))
+				}
+			}
+		}
+	case "/api/v2/torrents/start", "/api/v2/torrents/resume":
+		if (r.URL.Path == "/api/v2/torrents/start") != f.v5() {
+			http.NotFound(w, r)
+			return
+		}
+		_ = r.ParseForm()
+		f.posted = append(f.posted, r.URL.Path+" "+r.PostForm.Encode())
+		if h := r.PostForm.Get("hashes"); f.torrents[h] != "" {
+			f.torrents[h] = "downloading"
+		}
+	case "/api/v2/torrents/addTags", "/api/v2/torrents/removeTags":
+		_ = r.ParseForm()
+		f.posted = append(f.posted, r.URL.Path+" "+r.PostForm.Encode())
+		if m := f.meta[r.PostForm.Get("hashes")]; m != nil {
+			change := strings.Split(r.PostForm.Get("tags"), ",")
+			tags := slices.DeleteFunc(strings.Split(m["tags"], ","), func(t string) bool { return t == "" || slices.Contains(change, t) })
+			if r.URL.Path == "/api/v2/torrents/addTags" {
+				tags = append(tags, change...)
+			}
+			m["tags"] = strings.Join(tags, ",")
 		}
 	case "/api/v2/torrents/setLocation", "/api/v2/torrents/renameFile":
 		_ = r.ParseForm()

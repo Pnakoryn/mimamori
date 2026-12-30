@@ -900,6 +900,7 @@ func (r *runner) plan(ctx context.Context, want []wanted.Result) (string, error)
 	}
 	opts.Airing = r.o.d.Airing
 	opts.Indexers = r.o.d.Indexers
+	_, opts.SelectFiles = client.SelectorOf(r.o.d.Client)
 	pl := planner.New(r.o.d.Store, r.o.d.Source, r.o.eng, r.rules, opts)
 	plan, err := pl.Plan(ctx, planner.Request{Wanted: want, Mode: r.opts.Mode,
 		ForceFeeds: r.opts.ForceFeeds, IgnoreBackoff: r.opts.IgnoreBackoff})

@@ -14,6 +14,7 @@ import (
 
 	"github.com/Pnakoryn/mimamori/internal/approval"
 	"github.com/Pnakoryn/mimamori/internal/dispatch"
+	"github.com/Pnakoryn/mimamori/internal/library"
 	"github.com/Pnakoryn/mimamori/internal/notify"
 	"github.com/Pnakoryn/mimamori/internal/store"
 )
@@ -269,6 +270,12 @@ func (r *runner) notifyDownloads(ctx context.Context, kind notify.Kind, title, n
 				eps := fmt.Sprintf("Episode %d", *row.EpFrom)
 				if *row.EpTo != *row.EpFrom {
 					eps = fmt.Sprintf("Episodes %d-%d", *row.EpFrom, *row.EpTo)
+				}
+				if row.Partial && len(row.Episodes) > 0 { // the range may span episodes it does not bring
+					eps = "Episodes " + library.FormatRanges(row.Episodes)
+					if len(row.Episodes) == 1 {
+						eps = "Episode " + library.FormatRanges(row.Episodes)
+					}
 				}
 				msg = strings.TrimSpace(eps + ". " + note)
 			}

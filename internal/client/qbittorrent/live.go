@@ -137,3 +137,39 @@ func (l *Live) Files(ctx context.Context, hash string) ([]string, error) {
 	}
 	return c.Files(ctx, hash)
 }
+
+// FileList implements client.FileSelector with the current client.
+func (l *Live) FileList(ctx context.Context, hash string) ([]client.File, error) {
+	c, err := l.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return c.FileList(ctx, hash)
+}
+
+// SelectFiles implements client.FileSelector with the current client.
+func (l *Live) SelectFiles(ctx context.Context, hash string, on, off []int) error {
+	c, err := l.Client(ctx)
+	if err != nil {
+		return err
+	}
+	return c.SelectFiles(ctx, hash, on, off)
+}
+
+// Start implements client.FileSelector with the current client.
+func (l *Live) Start(ctx context.Context, hash string) error {
+	c, err := l.Client(ctx)
+	if err != nil {
+		return err
+	}
+	return c.Start(ctx, hash)
+}
+
+// Retag implements client.FileSelector with the current client.
+func (l *Live) Retag(ctx context.Context, hash string, add, remove []string) error {
+	c, err := l.Client(ctx)
+	if err != nil {
+		return err
+	}
+	return c.Retag(ctx, hash, add, remove)
+}

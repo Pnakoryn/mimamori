@@ -6,6 +6,8 @@ import (
 	"context"
 	"html"
 	"net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -320,5 +322,75 @@ func TestRemoveDownloadRouteAndTool(t *testing.T) {
 	}
 	if st := stateOf(t, e, 130003, 3).State; st != ledger.Wanted {
 		t.Errorf("episode 3 after remove_download: %s", st)
+	}
+}
+
+// selectingClient holds one torrent with a finished file and one being downloaded.
+type selectingClient struct{ *fakeClient }
+
+func (selectingClient) Capabilities() client.Capabilities {
+	return client.Capabilities{FileSelection: true}
+}
+
+func (selectingClient) FileList(context.Context, string) ([]client.File, error) {
+	return []client.File{{Index: 0, Path: "B/01.mkv", Selected: true, Progress: 0.2}, {Index: 1, Path: "B/02.mkv", Selected: true, Progress: 1}}, nil
+}
+func (selectingClient) SelectFiles(context.Context, string, []int, []int) error { return nil }
+func (selectingClient) Start(context.Context, string) error                     { return nil }
+func (selectingClient) Retag(context.Context, string, []string, []string) error { return nil }
+
+// Removing a download that fetches another episode of a batch keeps the batch's episodes that
+// are in the library: the client would delete every file of the torrent.
+func TestRemovePartialDownloadKeepsLibraryFiles(t *testing.T) {
+	for _, how := range []string{"POST remove", "DELETE with files"} {
+		e := newEnv(t)
+		root := t.TempDir()
+		e.cfg.LibraryRoot = root
+		e.cfg.Mode = config.ModeAuto
+		dir := filepath.Join(root, "Bocchi", "B")
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range []string{"01.mkv", "02.mkv"} {
+			if err := os.WriteFile(filepath.Join(dir, n), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		id, one, two := int64(130003), 1, 2.0
+		if err := e.st.UpsertLocalFile(t.Context(), store.LocalFile{Path: "Bocchi/B/02.mkv", SeriesID: &id, EpFrom: &two, EpTo: &two, Status: store.FilePresent}); err != nil {
+			t.Fatal(err)
+		}
+		last := 2
+		if err := e.st.UpsertDownload(t.Context(), store.Download{InfoHash: "p1", SeriesID: &id, EpFrom: &one, EpTo: &last, Episodes: []int{1}, Partial: true, State: store.DownloadDownloading}); err != nil {
+			t.Fatal(err)
+		}
+		e.dl.list = []client.Torrent{{Hash: "p1", Name: "B", SavePath: filepath.Join(root, "Bocchi"), State: client.StateDownloading, Progress: 0.6}}
+		e.srv = New(Options{Config: e.cfg, Store: e.st, Secrets: e.vault, Runner: e.run, Client: selectingClient{e.dl}, Version: "test",
+			Now: func() time.Time { return testNow }})
+		t.Cleanup(e.srv.Wait)
+		var row store.Download
+		ds, err := e.st.ListDownloads(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range ds {
+			if d.InfoHash == "p1" {
+				row = d
+			}
+		}
+		if how == "POST remove" {
+			e.do("POST", "/api/downloads/"+itoa(row.ID)+"/remove", nil, 200, nil)
+		} else {
+			e.do("DELETE", "/api/downloads/"+itoa(row.ID)+"?delete_files=true", nil, 204, nil)
+		}
+		if !slices.Equal(e.dl.deleted, []bool{false}) {
+			t.Errorf("%s: deleteFiles %v", how, e.dl.deleted)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "02.mkv")); err != nil {
+			t.Errorf("%s: the library file is gone: %v", how, err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "01.mkv")); err == nil {
+			t.Errorf("%s: the unfinished file is left", how)
+		}
 	}
 }

@@ -143,7 +143,10 @@ type Options struct {
 	// FetchTorrent gets the .torrent file (or magnet link) behind a release link, to read
 	// the episodes from the file list when the name does not give them. Nil: never read.
 	FetchTorrent func(ctx context.Context, sourceName, link string) (source.Download, error)
-	Now          func() time.Time
+	// SelectFiles: the download client can download single files of a torrent
+	// (client.FileSelector), so a batch may be picked for a part of its episodes.
+	SelectFiles bool
+	Now         func() time.Time
 }
 
 // OptionsFrom maps the [planner] and [nyaa] config sections to Options. The tunables that
@@ -308,6 +311,8 @@ type Pick struct {
 	// Upgrade is set when the release replaces the file of an episode on disk (§4.2.13);
 	// Episodes is then that one episode.
 	Upgrade *store.UpgradeSpec
+	// Files is set when only the files of Episodes are downloaded; nil: the whole torrent.
+	Files *store.FileSelection
 }
 
 // Unresolved are wanted episodes of one series that no pick covers.
@@ -419,6 +424,12 @@ type target struct {
 	// fromList and listWhy say, by info hash, that a candidate's episodes were read from the
 	// torrent's file list, or why they could not be.
 	fromList, listWhy map[string]string
+	// maps are the file lists of batches that can be downloaded in part, by info hash;
+	// wholeWhy says why another partly wanted batch cannot. partial are the episodes of the
+	// completed partial downloads (run.partial).
+	maps     map[string]*torrentMap
+	wholeWhy map[string]string
+	partial  map[string][]int
 	// upgradable are the episodes on disk whose file a better release may replace, and
 	// tried the hashes an upgrade of the series was tried with (any outcome, also rejected).
 	upgradable map[int]upgrade.File
@@ -468,6 +479,7 @@ type run struct {
 	// listed are the episodes read from file lists, by candidate key; fetches counts the
 	// .torrent files asked for this run, and fetchDown names the hosts not to ask again.
 	listed    map[string]release.Episodes
+	partial   map[string][]int // the episodes of completed partial downloads, by info hash
 	fetches   int
 	fetchDown map[string]bool
 	// addedLastDay counts the downloads added in the 24 hours before now (run caps).
@@ -482,7 +494,7 @@ func (pl *Planner) Plan(ctx context.Context, req Request) (*Plan, error) {
 		dl: map[string]store.DownloadState{}, budget: pl.opts.QueryBudget, matched: map[string]bool{},
 		viaFallback: map[string]string{}, idxUsed: map[string]int{}, idxDown: map[string]bool{},
 		airingGroups: map[string]bool{}, alsoOn: map[string]string{},
-		listed: map[string]release.Episodes{}, fetchDown: map[string]bool{},
+		listed: map[string]release.Episodes{}, fetchDown: map[string]bool{}, partial: map[string][]int{},
 	}
 	r.plan = &Plan{At: r.now, Budget: pl.opts.QueryBudget, seriesIDs: map[int64]bool{}}
 	if err := r.load(ctx, req.Wanted); err != nil {
@@ -579,6 +591,9 @@ func (r *run) load(ctx context.Context, results []wanted.Result) error {
 	bySeries := map[int64][]store.Download{}
 	for _, d := range dls {
 		r.dl[d.InfoHash] = d.State
+		if d.Partial && d.State == store.DownloadCompleted {
+			r.partial[d.InfoHash] = d.Episodes
+		}
 		if d.SeriesID != nil {
 			bySeries[*d.SeriesID] = append(bySeries[*d.SeriesID], d)
 		}
@@ -606,7 +621,7 @@ func (r *run) load(ctx context.Context, results []wanted.Result) error {
 			continue
 		}
 		t := &target{series: s, title: seriesTitle(s), wanted: slices.Clone(w.Wanted), want: map[int]bool{},
-			requested: map[int]bool{}, replace: map[int]store.Replacement{}, gaveUp: map[int]bool{}}
+			requested: map[int]bool{}, replace: map[int]store.Replacement{}, gaveUp: map[int]bool{}, partial: r.partial}
 		if MayGiveUp(bySeries[s.ID]) {
 			hist, err := r.pl.st.ListEpisodeHistory(ctx, s.ID, 0, 0)
 			if err != nil {
@@ -1285,7 +1300,7 @@ func (r *run) finish(mode Mode) {
 			c := &cands[pk.opt.idx]
 			p.Picks = append(p.Picks, Pick{
 				SeriesID: id, SeriesTitle: t.title, Episodes: pk.opt.wanted, Batch: pk.opt.batch,
-				Release: c.Release, Info: c.Info, Match: c.Match, Upgrade: replaceSpec(t, pk.opt, c),
+				Release: c.Release, Info: c.Info, Match: c.Match, Upgrade: replaceSpec(t, pk.opt, c), Files: pk.opt.files,
 				Reasons: append(slices.Clone(res[pk.opt.idx].Reasons), r.sourceReason(c.Release), pk.reason),
 			})
 		}

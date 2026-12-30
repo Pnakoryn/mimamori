@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -28,6 +29,8 @@ type File struct {
 	// name, the folder the client creates.
 	Path string `json:"path"`
 	Size int64  `json:"size"`
+	// Pad marks a padding file (BEP 47): it only aligns the next file, and clients hide it.
+	Pad bool `json:"pad,omitempty"`
 }
 
 // Files returns the files of a v1 (or hybrid) .torrent file, single-file or multi-file, in
@@ -146,7 +149,8 @@ func file(b []byte, name string) (File, error) {
 	if len(elems) == 1 {
 		return File{}, errors.New("empty path")
 	}
-	return File{Path: strings.Join(elems, "/"), Size: n}, nil
+	attr, _ := str(d["attr"]) // optional
+	return File{Path: strings.Join(elems, "/"), Size: n, Pad: strings.Contains(attr, "p") || slices.Contains(elems[1:len(elems)-1], ".pad")}, nil
 }
 
 // dict splits the bencoded dictionary b into its values by key, each still encoded. A

@@ -54,10 +54,12 @@ type Approval struct {
 	CreatedBy string
 	// Upgrade is set when the pick replaces a file on disk (docs/DESIGN.md §4.2.13).
 	Upgrade *UpgradeSpec
+	// Files is set when only some files of the torrent are downloaded; Size is then theirs.
+	Files *FileSelection
 }
 
 const approvalCols = `id, series_id, infohash, title, link, view_url, source, grp, size, seeders, batch, episodes,
-	ep_from, ep_to, reasons, run_id, status, created_at, expires_at, decided_at, decided_by, note, upgrade, created_by`
+	ep_from, ep_to, reasons, run_id, status, created_at, expires_at, decided_at, decided_by, note, upgrade, created_by, files`
 
 // InsertApproval stores a pending approval and returns its ID. CreatedAt defaults to now.
 func (r *repo) InsertApproval(ctx context.Context, a Approval) (int64, error) {
@@ -87,11 +89,19 @@ func (r *repo) InsertApproval(ctx context.Context, a Approval) (int64, error) {
 		}
 		up = string(b)
 	}
+	files := ""
+	if a.Files != nil {
+		b, err := json.Marshal(a.Files)
+		if err != nil {
+			return 0, err
+		}
+		files = string(b)
+	}
 	res, err := r.w.ExecContext(ctx, `INSERT INTO approvals (series_id, infohash, title, link, view_url, source, grp,
-		size, seeders, batch, episodes, ep_from, ep_to, reasons, run_id, status, created_at, expires_at, upgrade, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`,
+		size, seeders, batch, episodes, ep_from, ep_to, reasons, run_id, status, created_at, expires_at, upgrade, created_by, files)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
 		a.SeriesID, a.InfoHash, a.Title, a.Link, a.ViewURL, a.Source, a.Group, a.Size, a.Seeders, a.Batch,
-		string(eps), a.EpFrom, a.EpTo, string(reasons), run, a.CreatedAt.Unix(), a.ExpiresAt.Unix(), up, a.CreatedBy)
+		string(eps), a.EpFrom, a.EpTo, string(reasons), run, a.CreatedAt.Unix(), a.ExpiresAt.Unix(), up, a.CreatedBy, files)
 	if err != nil {
 		return 0, fmt.Errorf("store: insert approval: %w", err)
 	}
@@ -161,11 +171,11 @@ func (r *repo) queryApprovals(ctx context.Context, tail string, args ...any) ([]
 			decided          sql.NullInt64
 			status           string
 			epFrom, epTo     sql.NullInt64
-			up               string
+			up, files        string
 		)
 		if err := rows.Scan(&a.ID, &a.SeriesID, &a.InfoHash, &a.Title, &a.Link, &a.ViewURL, &a.Source, &a.Group,
 			&a.Size, &a.Seeders, &a.Batch, &eps, &epFrom, &epTo, &reasons, &run, &status, &created, &expires,
-			&decided, &a.DecidedBy, &a.Note, &up, &a.CreatedBy); err != nil {
+			&decided, &a.DecidedBy, &a.Note, &up, &a.CreatedBy, &files); err != nil {
 			return nil, fmt.Errorf("store: scan approval: %w", err)
 		}
 		if err := json.Unmarshal([]byte(eps), &a.Episodes); err != nil {
@@ -178,6 +188,12 @@ func (r *repo) queryApprovals(ctx context.Context, tail string, args ...any) ([]
 			a.Upgrade = &UpgradeSpec{}
 			if err := json.Unmarshal([]byte(up), a.Upgrade); err != nil {
 				return nil, fmt.Errorf("store: approval %d upgrade: %w", a.ID, err)
+			}
+		}
+		if files != "" {
+			a.Files = &FileSelection{}
+			if err := json.Unmarshal([]byte(files), a.Files); err != nil {
+				return nil, fmt.Errorf("store: approval %d files: %w", a.ID, err)
 			}
 		}
 		if epFrom.Valid && epTo.Valid {

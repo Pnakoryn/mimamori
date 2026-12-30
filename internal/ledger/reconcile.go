@@ -114,7 +114,8 @@ func plan(ctx context.Context, st Backend, now time.Time) ([]store.EpisodeTransi
 	}
 	for _, d := range dls {
 		f.downloads[d.ID] = d
-		if d.SeriesID == nil || d.EpFrom == nil || d.EpTo == nil || *d.EpTo-*d.EpFrom > 5000 {
+		held := d.HeldEpisodes()
+		if d.SeriesID == nil || len(held) == 0 {
 			continue
 		}
 		var into map[int64]map[int]store.Download
@@ -131,7 +132,7 @@ func plan(ctx context.Context, st Backend, now time.Time) ([]store.EpisodeTransi
 			m = map[int]store.Download{}
 			into[*d.SeriesID] = m
 		}
-		for ep := max(*d.EpFrom, 0); ep <= *d.EpTo; ep++ {
+		for _, ep := range held {
 			if cur, ok := m[ep]; !ok || d.ID > cur.ID {
 				m[ep] = d
 			}

@@ -49,7 +49,8 @@ discovered more.
   newer kinds have the method in the main interface.
 - `animelist.ProgressWriter` (capability `WriteProgress`), `animelist.ListWriter` (capability
   `WriteList`, which needs `ProgressWriter` too; ADR 0005 §7.1), `metadata.Searcher` (capability
-  `Search`), `client.IncompleteDirClient` (`SupportsIncompleteDir`): implement them only with
+  `Search`), `client.IncompleteDirClient` (`SupportsIncompleteDir`), `client.FileSelector` (capability
+  `FileSelection`): implement them only with
   the matching capability, and the suite checks the two agree.
 - `provider.Checker` (`Check(ctx) error`): the connection test behind the UI's test button and
   `doctor`. It logs in, asks for a version or a viewer, and changes nothing at the service.
