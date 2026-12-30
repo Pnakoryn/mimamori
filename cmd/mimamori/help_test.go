@@ -15,7 +15,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 		t.Fatalf("help: exit %d", code)
 	}
 	help := out.String()
-	for _, kept := range []string{"serve", "config", "corpus", "user", "secrets", "settings", "mcp", "doctor", "smoke", "backup", "restore", "version"} {
+	for _, kept := range []string{"serve", "healthcheck", "config", "corpus", "user", "secrets", "settings", "mcp", "doctor", "smoke", "backup", "restore", "version"} {
 		if !strings.Contains(help, "\n  "+kept+" ") {
 			t.Errorf("help does not list %q", kept)
 		}

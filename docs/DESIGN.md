@@ -717,7 +717,7 @@ the evaluation; `internal/client/embedded` is built around it:
 | `notify` | Push notifications (ntfy, Discord, generic webhook): async queue, retry with backoff, repeat suppression. |
 | `orchestrator` | Run pipeline, scheduler, single-flight, run history, dry-run. |
 | `web` | `net/http` JSON API + embedded UI (Go templates + htmx), auth (`auth.go`). Auth mode `none` (loopback listen only, ADR 0006 §3.2) has no credential, so it refuses a `Host` that is not loopback, the `base_url` host, the listen address or the local address of the connection (DNS rebinding), and an unsafe request a browser marks cross-origin (`Origin`/`Sec-Fetch-Site`); `/api` bodies must be JSON (415 otherwise). Settings, System switches mode `none` to `password` at runtime and for good (the marker `login-required` in `data_dir`); off is only a host step. The route table and wrappers are in `web` and `web/route`; the `/api` handlers in `web/api`, the MCP server in `web/mcp`. UI tiers, navigation, first run and option tiers: [ADR 0004](adr/0004-ui-tiers.md); Settings is nine pages in two labelled groups (Connections, Behaviour), Overview first; the diagnostics section (footer link, engine details in collapsed `<details>`) and `/api/debug`: [ADR 0006](adr/0006-simple-to-run.md) §8. The look ("Graphite": dark first, a navigation rail on the left from 40rem and the burger bar below, system fonts and an embedded icon sprite, three token layers in `ui/static/app.css` sent minified from `ui/min`, a 60 KB page budget, the dev-only `/styleguide`): [UI.md](UI.md). Agent access (MCP at `/mcp`, the `mcp` stdio bridge, token scopes, audit log): [ADR 0005](adr/0005-agent-access.md). |
-| `cmd/mimamori` | CLI: `serve`, `config check`, `corpus export`, `user set-password`, `secrets`, `settings`, `mcp`, `doctor`, `smoke`, `backup`, `restore`, `version`. |
+| `cmd/mimamori` | CLI: `serve`, `config check`, `corpus export`, `user set-password`, `secrets`, `settings`, `mcp`, `doctor`, `healthcheck`, `smoke`, `backup`, `restore`, `version`. |
 
 **Cached views.** A page renders from the database and memory only: no request waits on
 AniList, a source or the download client. The store keeps a **write generation** in memory
@@ -1153,6 +1153,14 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
   and run pages and the episode detail link; `explain` reads the same 2 days. A feeds or backfill run pushes the next tracking pass back by one interval (it tracked
   already). On SIGINT/SIGTERM the running job's context is cancelled; its run is finished with the
   error, and `serve` returns once the job stopped.
+- **Stuck scheduler.** Jobs have no time limit of their own, so the scheduler records each pass of
+  its loop and the start of the job in progress (the pruning after a sync included).
+  `Scheduler.Stalled` is true after 2 hours in one job, or 5 minutes without a pass while no job
+  runs; a waiting loop passes at least every 30 s. A watchdog in `serve` looks every 30 s and acts
+  on the same stall seen twice: it logs the job and its start, cancels `serve` and exits 1, at the
+  latest 30 s later even if the job or a deferred close ignores the cancellation. systemd
+  (`Restart=on-failure`) or the container restart policy starts it again. The times are monotonic,
+  so a changed wall clock or (on Linux) a suspend is not a stall.
 
 #### 4.2.6 Post-download organise (`internal/organise`)
 - **What.** Off by default. After `Track` sees a download finish and before it rescans the series,
@@ -1935,7 +1943,10 @@ own flows (§4.5) until its adapter switches to the helpers.
 - `install.sh`: creates a system user, `/etc/mimamori`, `/var/lib/mimamori`,
   and a systemd unit (hardened: `ProtectSystem=strict`, `ReadWritePaths=`).
 - Optional Dockerfile for people who prefer containers.
-- Health endpoint `/healthz` and structured logs (slog JSON) to journald.
+- Health endpoint `/healthz` (503 while the scheduler is stuck, §4.2.5) and structured logs (slog
+  JSON) to journald. The image's `HEALTHCHECK` runs `mimamori healthcheck`, which asks the local
+  `/healthz` at the configured `listen` address; distroless has no shell or HTTP client. Docker does
+  not restart an unhealthy container, so the watchdog's exit is what restarts it.
 - Credentials are set in the web UI after the first login (§4.5); `*_file` keeps working and wins.
   `data_dir` holds `secret.key`, which a backup must include.
 

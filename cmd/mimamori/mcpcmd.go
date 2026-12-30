@@ -8,7 +8,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/signal"
 	"strings"
@@ -44,14 +43,9 @@ func cmdMCP(args []string, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		host, port, err := net.SplitHostPort(cfg.Listen)
-		if err != nil {
-			return fmt.Errorf("listen %q: %w", cfg.Listen, err)
+		if target, err = localURL(cfg.Listen); err != nil {
+			return err
 		}
-		if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
-			host = "127.0.0.1"
-		}
-		target = "http://" + net.JoinHostPort(host, port)
 	}
 	token := os.Getenv("MIMAMORI_MCP_TOKEN")
 	if *tokenFile != "" {

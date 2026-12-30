@@ -30,6 +30,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch cmd {
 	case "serve":
 		err = cmdServe(rest, stdout, stderr)
+	case "healthcheck":
+		err = cmdHealthcheck(rest, stderr)
 	case "config":
 		err = cmdConfig(rest, stdout, stderr)
 	case "corpus":
@@ -99,6 +101,7 @@ func usage(w io.Writer) {
 
 Commands:
   serve      run the service: sync, scan, search and download on a schedule
+  healthcheck  exit 0 when the local service answers /healthz with 200 (the container health check)
   corpus     corpus export: your aliases, pins and folder mappings as golden-corpus candidates (opt-in)
   user       user set-password [--password-stdin]: set the web admin password
   config     config check: validate and print the bootstrap file (settings stored in the database win; see settings get)

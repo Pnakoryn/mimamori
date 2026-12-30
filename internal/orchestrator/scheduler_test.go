@@ -316,3 +316,141 @@ func TestSchedulerIgnoresSeriesRuns(t *testing.T) {
 		}
 	}
 }
+
+// fakeClock is the injected time of the stall tests.
+type fakeClock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *fakeClock) now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+
+func (c *fakeClock) add(d time.Duration) time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.t = c.t.Add(d)
+	return c.t
+}
+
+// stallScheduler is a scheduler on a fake clock that looks at its loop every millisecond;
+// start runs it and returns the function that shuts it down.
+func stallScheduler(t *testing.T, r Runner) (s *Scheduler, c *fakeClock, start func() func()) {
+	t.Helper()
+	e := newEnv(t, true)
+	c = &fakeClock{t: time.Now()}
+	s = NewScheduler(r, e.st, Schedule{Sync: 24 * time.Hour, Feeds: 24 * time.Hour, Backfill: 24 * time.Hour, Track: 24 * time.Hour}, nil)
+	s.now, s.tuneEvery, s.readyEvery = c.now, time.Millisecond, time.Millisecond
+	return s, c, func() func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() { done <- s.Run(ctx) }()
+		return func() {
+			cancel()
+			if err := <-done; err != nil {
+				t.Error(err)
+			}
+			if st, stalled := s.Stalled(c.add(24 * time.Hour)); stalled {
+				t.Errorf("stalled after Run returned: %+v", st)
+			}
+		}
+	}
+}
+
+func receive[T any](t *testing.T, ch <-chan T) T {
+	t.Helper()
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(10 * time.Second):
+		t.Fatal("the scheduler did not get there")
+		panic("unreachable")
+	}
+}
+
+// Waiting for the setup and waiting for a job due hours from now keep the loop passing,
+// with and without Tune: more than PassLimit of waiting is no stall.
+func TestSchedulerWaitingIsNoStall(t *testing.T) {
+	for _, ready := range []bool{false, true} {
+		t.Run(fmt.Sprintf("ready=%v", ready), func(t *testing.T) {
+			s, c, start := stallScheduler(t, &fakeRunner{t: t})
+			if _, stalled := s.Stalled(c.add(time.Hour)); stalled {
+				t.Error("stalled before Run")
+			}
+			passes := make(chan bool, 100)
+			n := 0
+			s.Ready = func(context.Context) bool {
+				// One minute passes between two looks; the loop has just passed before each.
+				if n < 20 {
+					_, stalled := s.Stalled(c.add(time.Minute))
+					passes <- stalled
+					n++
+				}
+				return ready
+			}
+			defer start()()
+			for i := range 20 {
+				if receive(t, passes) {
+					t.Fatalf("stalled on pass %d", i)
+				}
+			}
+		})
+	}
+}
+
+func TestSchedulerStalledJob(t *testing.T) {
+	r := &stuckRunner{started: make(chan Kind, 10), release: make(chan struct{})}
+	s, c, start := stallScheduler(t, r)
+	stop := start()
+	kind := receive(t, r.started)
+	since := c.now()
+	if st, stalled := s.Stalled(since.Add(JobLimit)); stalled {
+		t.Errorf("stalled within the limit: %+v", st)
+	}
+	st, stalled := s.Stalled(since.Add(JobLimit + time.Second))
+	if !stalled || st.Job != kind || !st.Since.Equal(since) {
+		t.Errorf("over the limit: %+v %v, want %s since %v", st, stalled, kind, since)
+	}
+	close(r.release)
+	stop()
+}
+
+func TestSchedulerStalledLoop(t *testing.T) {
+	s, c, start := stallScheduler(t, &fakeRunner{t: t})
+	hung, release := make(chan struct{}, 1), make(chan struct{})
+	s.Ready = func(context.Context) bool {
+		select {
+		case hung <- struct{}{}:
+		default:
+		}
+		<-release
+		return false
+	}
+	stop := start()
+	receive(t, hung)
+	since := c.now()
+	if st, stalled := s.Stalled(since.Add(PassLimit)); stalled {
+		t.Errorf("stalled within the limit: %+v", st)
+	}
+	st, stalled := s.Stalled(since.Add(PassLimit + time.Second))
+	if !stalled || st.Job != "" || !st.Since.Equal(since) {
+		t.Errorf("no pass for too long: %+v %v", st, stalled)
+	}
+	close(release)
+	stop()
+}
+
+// stuckRunner blocks every run until release closes, whatever its context says.
+type stuckRunner struct {
+	started chan Kind
+	release chan struct{}
+}
+
+func (r *stuckRunner) Run(_ context.Context, opts Options) (*Result, error) {
+	r.started <- opts.Kind
+	<-r.release
+	return &Result{Kind: opts.Kind}, nil
+}

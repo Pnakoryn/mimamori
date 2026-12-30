@@ -33,6 +33,19 @@ const AuditRetention = 90 * 24 * time.Hour
 // busyRetry is how soon a job is tried again when another run held the lock.
 const busyRetry = time.Minute
 
+// The limits of Stalled. A waiting scheduler passes its loop at least every TuneEvery, so
+// PassLimit is only reached when the loop itself hangs.
+const (
+	PassLimit = 5 * time.Minute // no pass of the loop while no job runs
+	JobLimit  = 2 * time.Hour   // one job running, the pruning after a sync included
+)
+
+// Stall is what a stalled scheduler hangs in.
+type Stall struct {
+	Job   Kind      // the job in progress; empty when the loop hangs outside a job
+	Since time.Time // start of that job, else the last pass of the loop
+}
+
 // Schedule holds the job intervals of `serve`.
 type Schedule struct {
 	Sync     time.Duration // AniList sync
@@ -66,6 +79,14 @@ type Scheduler struct {
 
 	nextMu sync.Mutex
 	next   map[Kind]time.Time
+
+	// The progress of Run, read by Stalled from other goroutines. The times come from now,
+	// so in production they carry the monotonic clock: a changed wall clock is no stall.
+	progressMu sync.Mutex
+	lastPass   time.Time // zero while Run is not running
+	job        Kind      // empty between jobs
+	jobStart   time.Time
+
 	// AfterRun, when set, is called after every job (tests).
 	AfterRun func(Kind, *Result, error)
 	// Tune, when set, returns the intervals to use now; it is asked before every job and at
@@ -76,7 +97,8 @@ type Scheduler struct {
 	// again every ReadyEvery.
 	Ready func(ctx context.Context) bool
 
-	tuneEvery time.Duration
+	tuneEvery  time.Duration
+	readyEvery time.Duration
 }
 
 // ReadyEvery is how often a scheduler that is not ready asks Ready again.
@@ -90,7 +112,7 @@ func NewScheduler(r Runner, st *store.Store, s Schedule, log *slog.Logger) *Sche
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Scheduler{runner: r, st: st, sched: s, log: log, now: time.Now, tuneEvery: TuneEvery}
+	return &Scheduler{runner: r, st: st, sched: s, log: log, now: time.Now, tuneEvery: TuneEvery, readyEvery: ReadyEvery}
 }
 
 // Next returns when each job is due next (empty before Run has started).
@@ -111,6 +133,41 @@ func (s *Scheduler) publish(jobs []*job) {
 	for _, j := range jobs {
 		s.next[j.kind] = j.due
 	}
+}
+
+// Stalled reports whether the scheduler is stuck at the time at: one job has run for more than
+// JobLimit, or no job runs and the loop has not passed for PassLimit. It is false while Run is
+// not running; waiting for the setup or for a due job, and a failed or postponed job, are
+// passes like any other.
+func (s *Scheduler) Stalled(at time.Time) (Stall, bool) {
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+	switch {
+	case s.job != "":
+		return Stall{Job: s.job, Since: s.jobStart}, at.Sub(s.jobStart) > JobLimit
+	case !s.lastPass.IsZero():
+		return Stall{Since: s.lastPass}, at.Sub(s.lastPass) > PassLimit
+	}
+	return Stall{}, false
+}
+
+// progress records a pass of the loop (job empty) or the start of a job.
+func (s *Scheduler) progress(job Kind) {
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+	now := s.now()
+	s.job = job
+	if job == "" {
+		s.lastPass = now
+	} else {
+		s.jobStart = now
+	}
+}
+
+func (s *Scheduler) stopped() {
+	s.progressMu.Lock()
+	defer s.progressMu.Unlock()
+	s.lastPass, s.job = time.Time{}, ""
 }
 
 // job is one scheduled kind of run.
@@ -163,6 +220,8 @@ func (s *Scheduler) retune(ctx context.Context, jobs []*job) {
 // the service does not repeat a sync or a backfill that just ran. Runs left unfinished by
 // an earlier process are marked interrupted first.
 func (s *Scheduler) Run(ctx context.Context) error {
+	s.progress("") // the start-up queries below count against PassLimit
+	defer s.stopped()
 	now := s.now()
 	if n, err := s.st.InterruptRuns(ctx, now, "interrupted: the process ended during the run"); err != nil {
 		return err
@@ -207,13 +266,14 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	<-timer.C
 	idle := false
 	for {
+		s.progress("") // a new pass; the job of the previous one, pruning included, is over
 		if s.Ready != nil && !s.Ready(ctx) {
 			if !idle {
 				s.log.Info("not set up yet: no job runs until the setup is complete")
 				idle = true
 				s.publish(nil)
 			}
-			timer.Reset(ReadyEvery)
+			timer.Reset(s.readyEvery)
 			select {
 			case <-ctx.Done():
 				return nil
@@ -234,7 +294,7 @@ func (s *Scheduler) Run(ctx context.Context) error {
 			}
 		}
 		if wait := next.due.Sub(s.now()); wait > 0 {
-			capped := s.Tune != nil && wait > s.tuneEvery
+			capped := wait > s.tuneEvery // without Tune too: the loop must keep passing
 			if capped {
 				wait = s.tuneEvery
 			}
@@ -251,6 +311,7 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return nil
 		}
+		s.progress(next.kind)
 		start := s.now()
 		res, err := s.runner.Run(ctx, OptionsFor(next.kind))
 		end := s.now()
