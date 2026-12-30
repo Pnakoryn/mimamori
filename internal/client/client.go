@@ -284,6 +284,10 @@ func SelectorOf(c DownloadClient) (FileSelector, bool) {
 	return s, ok && caps.FileSelection
 }
 
+// ErrNotSelected means the client accepted a file selection (FileSelector.SelectFiles) but did
+// not apply it.
+var ErrNotSelected = errors.New("the file selection did not take effect")
+
 // Provider hands out the download client to use now. A client whose connection settings
 // can change while the service runs implements it; the orchestrator takes one client per
 // run from it, so a run never switches clients halfway.

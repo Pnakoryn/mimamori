@@ -37,12 +37,17 @@ type option struct {
 	files *store.FileSelection
 }
 
+// brings are the episodes that are downloaded with the option.
+func (o option) brings() []int {
+	if o.files != nil {
+		return o.wanted
+	}
+	return o.eps
+}
+
 // extra is how many episodes come with the option that are not wanted.
 func (o option) extra() int {
-	if o.files != nil {
-		return 0
-	}
-	return len(o.eps) - len(o.wanted)
+	return len(o.brings()) - len(o.wanted)
 }
 
 // choice is a pick with its reason.
@@ -252,7 +257,7 @@ func (pl *Planner) choose(t *target, cands []rules.Candidate, res []rules.Result
 		}
 		replaced := 0
 		for idx, c := range picks {
-			if !c.opt.batch && slices.Contains(b.eps, c.opt.eps[0]) {
+			if !c.opt.batch && slices.Contains(b.brings(), c.opt.eps[0]) {
 				delete(picks, idx)
 				sel.why[idx] = fmt.Sprintf("skipped: episode %d comes with the batch %q", c.opt.eps[0], cands[b.idx].Release.Title)
 				replaced++
@@ -347,6 +352,9 @@ func (pl *Planner) options(t *target, cands []rules.Candidate, res []rules.Resul
 		var files *store.FileSelection
 		if m := t.maps[c.Release.InfoHash]; m != nil && batch && len(w) < len(eps) {
 			files = m.selection(pl.ident, t.series.ID, w)
+		} else if later := t.wholeWhy[c.Release.InfoHash]; batch && len(w) < len(eps) && waits(later) {
+			why[i] = "skipped: only a part of it is wanted: " + later
+			continue
 		}
 		// A completed release is fetched again only for episodes the user asked for again, or
 		// that a partial download left out.

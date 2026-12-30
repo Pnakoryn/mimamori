@@ -343,10 +343,10 @@ func (c *Causes) Of(ctx context.Context, res wanted.Result) (*Cause, error) {
 	if d, ok := c.lastDL[id]; ok && d.State == store.DownloadFailed && !anyPicked(ds) {
 		// The wanted episodes the failed download was for; all of them when it records no range.
 		failed := res.Wanted
-		if d.EpFrom != nil && d.EpTo != nil {
+		if held := d.HeldEpisodes(); held != nil {
 			failed = nil
 			for _, ep := range res.Wanted {
-				if ep >= *d.EpFrom && ep <= *d.EpTo {
+				if slices.Contains(held, ep) {
 					failed = append(failed, ep)
 				}
 			}

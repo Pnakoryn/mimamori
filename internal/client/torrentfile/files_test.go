@@ -27,11 +27,11 @@ func multi(name string, entries ...string) []byte {
 
 func TestFiles(t *testing.T) {
 	got, err := Files(torrent("6:lengthi42e4:name" + bstr("Show - 01.mkv")))
-	if err != nil || !slices.Equal(got, []File{{"Show - 01.mkv", 42}}) {
+	if err != nil || !slices.Equal(got, []File{{Path: "Show - 01.mkv", Size: 42}}) {
 		t.Errorf("single file: %v %v", got, err)
 	}
 	got, err = Files(multi("Pack", entry("1", "01.mkv"), entry("2", "Extras", "NCOP.mkv")))
-	if err != nil || !slices.Equal(got, []File{{"Pack/01.mkv", 1}, {"Pack/Extras/NCOP.mkv", 2}}) {
+	if err != nil || !slices.Equal(got, []File{{Path: "Pack/01.mkv", Size: 1}, {Path: "Pack/Extras/NCOP.mkv", Size: 2}}) {
 		t.Errorf("multi file: %v %v", got, err)
 	}
 }
@@ -96,4 +96,13 @@ func FuzzFiles(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestFilesMarksPadding(t *testing.T) {
+	const b = "d4:infod5:filesl" +
+		"d6:lengthi1e4:pathl1:aee" + "d4:attr1:p6:lengthi2e4:pathl1:xee" + "d6:lengthi3e4:pathl4:.pad1:3ee" + "e4:name1:n6:pieces0:ee"
+	got, err := Files([]byte(b))
+	if err != nil || len(got) != 3 || got[0].Pad || !got[1].Pad || !got[2].Pad {
+		t.Errorf("Files = %+v, %v; want the last two marked as padding", got, err)
+	}
 }

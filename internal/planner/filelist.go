@@ -237,9 +237,9 @@ func (r *run) fileList(ctx context.Context, rel source.Release) (files []torrent
 	}
 	switch {
 	case r.fetchDown[host]:
-		return nil, "file list not read: " + rel.Source + " failed earlier in the run", nil
+		return nil, whyNotRead + rel.Source + " failed earlier in the run", nil
 	case r.fetches >= maxTorrentFetches:
-		return nil, fmt.Sprintf("file list not read: limit of %d torrent files per run reached", maxTorrentFetches), nil
+		return nil, fmt.Sprintf(whyNotRead+"limit of %d torrent files per run reached", maxTorrentFetches), nil
 	}
 	r.fetches++
 	d, ferr := r.pl.opts.FetchTorrent(ctx, rel.Source, rel.Link)
@@ -368,12 +368,21 @@ func partlyWanted(eps []int, want map[int]bool) bool {
 	return n > 0 && n < len(eps)
 }
 
+// Reasons for not knowing a part of a batch that say nothing about the batch itself. It then
+// waits for a later run instead of being downloaded whole.
+const (
+	whyUnselectable = "the client could not select its files; tried again after a day"
+	whyNotRead      = "file list not read: "
+)
+
+func waits(why string) bool { return why == whyUnselectable || strings.HasPrefix(why, whyNotRead) }
+
 // mapBatch reads the file list of a batch that holds the episodes eps. why says why single
 // files of it cannot be chosen: there is no list, the files do not map to exactly these
 // episodes, or the client failed to select them lately.
 func (r *run) mapBatch(ctx context.Context, rel source.Release, seriesID int64, eps []int) (m *torrentMap, why string, err error) {
 	if _, err := r.pl.st.CacheGet(ctx, noSelectKey(rel.InfoHash)); err == nil {
-		return nil, "the client could not select its files", nil
+		return nil, whyUnselectable, nil
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, "", err
 	}
@@ -403,6 +412,9 @@ func (m *torrentMap) selection(ident *recognition.Engine, seriesID int64, wanted
 	}
 	sel := &store.FileSelection{}
 	for i, f := range m.files {
+		if f.Pad {
+			continue
+		}
 		eps, known := holds[i]
 		if !known && slices.Contains(subtitleExts, strings.ToLower(path.Ext(f.Path))) {
 			if g := ident.Identify(release.Parse(path.Base(f.Path))); g.Identified && g.SeriesID == seriesID && g.Episodes != nil {
@@ -424,7 +436,8 @@ func (m *torrentMap) selection(ident *recognition.Engine, seriesID int64, wanted
 
 // SelectEpisodes returns the files of a hand-picked batch that hold only the episodes of the
 // pick; all are the episodes the release holds. nil means the whole torrent: the pick covers
-// everything, the client cannot select files, or the file list is not usable.
+// everything, the client cannot select files, or the file list is not usable. When a later try
+// may get the part, it is an error instead.
 func (pl *Planner) SelectEpisodes(ctx context.Context, p Pick, all []int) (*store.FileSelection, error) {
 	want := map[int]bool{}
 	for _, e := range p.Episodes {
@@ -435,8 +448,14 @@ func (pl *Planner) SelectEpisodes(ctx context.Context, p Pick, all []int) (*stor
 	}
 	r := &run{pl: pl, fetchDown: map[string]bool{}}
 	m, why, err := r.mapBatch(ctx, p.Release, p.SeriesID, all)
-	if err != nil || why != "" {
+	if err != nil {
 		return nil, err
+	}
+	if waits(why) {
+		return nil, fmt.Errorf("cannot download only the chosen episodes: %s", why)
+	}
+	if why != "" {
+		return nil, nil
 	}
 	return m.selection(pl.ident, p.SeriesID, p.Episodes), nil
 }

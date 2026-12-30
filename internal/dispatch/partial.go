@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,7 +53,7 @@ func (d *Dispatcher) addPartial(ctx context.Context, runID int64, p addTarget, r
 		return d.st.UpsertDownload(ctx, row)
 	}
 	if live {
-		extended, err := extend(ctx, sel, hash, p.Files)
+		extended, err := extend(ctx, sel, t, p.Files)
 		if err != nil {
 			d.fail(ctx, runID, e, p, fmt.Errorf("select more files: %w", err))
 			return
@@ -126,8 +127,11 @@ func (d *Dispatcher) addSelected(ctx context.Context, sel client.FileSelector, h
 		d.dropPending(ctx, hash)
 		return fmt.Errorf("add to client: %w", err)
 	}
-	if err := selectNew(ctx, sel, hash, files); err != nil {
+	if err := d.selectNew(ctx, sel, hash, files); err != nil {
 		d.dropPending(ctx, hash)
+		if !errors.Is(err, client.ErrNotSelected) {
+			return fmt.Errorf("select files: %w", err) // the client or the run stopped: just try again
+		}
 		// The planner would pick it the same way on every run.
 		if merr := planner.MarkUnselectable(context.WithoutCancel(ctx), d.st, hash); merr != nil {
 			d.opts.Log.Warn("could not note that the files cannot be selected", "hash", hash, "err", merr)
@@ -137,15 +141,33 @@ func (d *Dispatcher) addSelected(ctx context.Context, sel client.FileSelector, h
 	return nil
 }
 
-// selectNew leaves out files.Skip of a torrent just added, and checks the selection.
-func selectNew(ctx context.Context, sel client.FileSelector, hash string, files *store.FileSelection) error {
+// selectNew leaves out files.Skip of a torrent just added, and checks the selection. A file
+// that is on disk already stays selected: the client verifies and seeds it, while qBittorrent
+// can be set to move the files left out into a folder ".unwanted", out of the library.
+func (d *Dispatcher) selectNew(ctx context.Context, sel client.FileSelector, hash string, files *store.FileSelection) error {
+	ts, err := d.dl.List(ctx, client.PendingTag)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(ts, func(t client.Torrent) bool { return strings.EqualFold(t.Hash, hash) })
+	if i < 0 {
+		return errors.New("the client does not list the torrent")
+	}
 	list, err := sel.FileList(ctx, hash)
 	if err != nil {
 		return err
 	}
 	keep, skip := matchFiles(list, files.Keep), matchFiles(list, files.Skip)
 	if len(keep) != len(files.Keep) || len(skip) != len(files.Skip) || len(keep)+len(skip) != len(list) {
-		return fmt.Errorf("the client lists other files than the torrent file (%d, expected %d)", len(list), len(files.Keep)+len(files.Skip))
+		return fmt.Errorf("%w: the client lists other files than the torrent file (%d, expected %d)", client.ErrNotSelected,
+			len(list), len(files.Keep)+len(files.Skip))
+	}
+	at := filePath(ts[i], list)
+	for id, f := range skip {
+		if onDisk(at(f)) {
+			keep[id] = f
+			delete(skip, id)
+		}
 	}
 	if err := sel.SelectFiles(ctx, hash, indexes(keep), indexes(skip)); err != nil {
 		return err
@@ -155,17 +177,34 @@ func selectNew(ctx context.Context, sel client.FileSelector, hash string, files 
 	}
 	for _, f := range list {
 		if _, left := skip[f.Index]; f.Selected == left {
-			return fmt.Errorf("the client did not keep the selection of %q", f.Path)
+			return fmt.Errorf("%w: %q", client.ErrNotSelected, f.Path)
 		}
 	}
 	return nil
 }
 
-// extend selects the files of files.Keep that a finished torrent of ours left out; it never
-// deselects one. It reports false when there is nothing to fetch that way: the client has the
-// videos already (so they were deleted or renamed since), or no longer lists them.
-func extend(ctx context.Context, sel client.FileSelector, hash string, files *store.FileSelection) (bool, error) {
-	list, err := sel.FileList(ctx, hash)
+// filePath tells where the files of the torrent's list are. Their paths start at the folder
+// above its content, or at the content itself when the torrent has no folder of its own.
+func filePath(t client.Torrent, list []client.File) func(client.File) string {
+	base := t.Content()
+	if len(list) > 0 {
+		if root, _, _ := strings.Cut(list[0].Path, "/"); root == filepath.Base(base) {
+			base = filepath.Dir(base)
+		}
+	}
+	return func(f client.File) string { return filepath.Join(base, filepath.FromSlash(f.Path)) }
+}
+
+func onDisk(p string) bool {
+	fi, err := os.Lstat(p)
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// extend selects the files of files.Keep that the finished torrent t of ours left out; it
+// never deselects one. It reports false when that does not bring every video: the client has
+// one already that is not on disk (it was deleted since), or no longer lists one by its name.
+func extend(ctx context.Context, sel client.FileSelector, t client.Torrent, files *store.FileSelection) (bool, error) {
+	list, err := sel.FileList(ctx, t.Hash)
 	if err != nil {
 		return false, err
 	}
@@ -179,8 +218,11 @@ func extend(ctx context.Context, sel client.FileSelector, hash string, files *st
 	if len(have) != len(videos) {
 		return false, nil
 	}
-	missing := false
+	at, missing := filePath(t, list), false
 	for _, f := range have {
+		if f.Progress >= 1 && !onDisk(at(f)) {
+			return false, nil
+		}
 		missing = missing || f.Progress < 1
 	}
 	if !missing {
@@ -194,11 +236,11 @@ func extend(ctx context.Context, sel client.FileSelector, hash string, files *st
 	}
 	slices.Sort(on)
 	if len(on) > 0 {
-		if err := sel.SelectFiles(ctx, hash, on, nil); err != nil {
+		if err := sel.SelectFiles(ctx, t.Hash, on, nil); err != nil {
 			return false, err
 		}
 	}
-	return true, sel.Start(ctx, hash) // the client may have stopped it at its share ratio
+	return true, sel.Start(ctx, t.Hash) // the client may have stopped it at its share ratio
 }
 
 func isVideo(p string) bool {
@@ -292,53 +334,50 @@ func (d *Dispatcher) recoverPending(ctx context.Context) {
 	}
 }
 
-// removeStalled removes a stalled torrent and its files. Clients delete every file of a
-// torrent, so when a partial download shares its torrent with episodes that are in the library
-// already, only the files it was still fetching go.
-func (d *Dispatcher) removeStalled(ctx context.Context, row store.Download, t client.Torrent) error {
-	sel, ok := client.SelectorOf(d.dl)
+// RemoveUnfinished removes the torrent of an unfinished download with its files. Clients
+// delete every file of a torrent, so when a partial download shares its torrent with episodes
+// that are in the library (under root) already, only the files it was still fetching go.
+func RemoveUnfinished(ctx context.Context, st *store.Store, dl client.DownloadClient, root string, row store.Download, log *slog.Logger) error {
+	sel, ok := client.SelectorOf(dl)
 	if !row.Partial || !ok {
-		return d.dl.Remove(ctx, t.Hash, true)
+		return dl.Remove(ctx, row.InfoHash, true)
 	}
-	list, err := sel.FileList(ctx, t.Hash)
+	ts, err := dl.List(ctx, "")
 	if err != nil {
 		return err
 	}
-	// The paths in the torrent start at the folder above its content, or at the content itself
-	// when it has no folder of its own.
-	base := t.Content()
-	if len(list) > 0 {
-		if root, _, ok := strings.Cut(list[0].Path, "/"); ok && root == filepath.Base(base) {
-			base = filepath.Dir(base)
-		}
+	i := slices.IndexFunc(ts, func(t client.Torrent) bool { return strings.EqualFold(t.Hash, row.InfoHash) })
+	if i < 0 {
+		return nil // gone already
 	}
-	local, err := d.st.ListLocalFiles(ctx)
+	list, err := sel.FileList(ctx, ts[i].Hash)
+	if err != nil {
+		return err
+	}
+	local, err := st.ListLocalFiles(ctx)
 	if err != nil {
 		return err
 	}
 	keep := map[string]bool{} // library files of other episodes
 	for _, f := range local {
 		if f.Status == store.FilePresent && !slices.ContainsFunc(f.WholeEpisodes(), func(e int) bool { return slices.Contains(row.Episodes, e) }) {
-			keep[filepath.Join(d.opts.Root, filepath.FromSlash(f.Path))] = true
+			keep[filepath.Join(root, filepath.FromSlash(f.Path))] = true
 		}
 	}
-	at := func(f client.File) string { return filepath.Join(base, filepath.FromSlash(f.Path)) }
+	at := filePath(ts[i], list)
 	if !slices.ContainsFunc(list, func(f client.File) bool { return keep[at(f)] }) {
-		return d.dl.Remove(ctx, t.Hash, true)
+		return dl.Remove(ctx, ts[i].Hash, true)
 	}
-	if err := d.dl.Remove(ctx, t.Hash, false); err != nil {
+	if err := dl.Remove(ctx, ts[i].Hash, false); err != nil {
 		return err
 	}
 	for _, f := range list {
 		p := at(f)
-		if !f.Selected || f.Progress >= 1 || keep[p] || !filepath.IsLocal(filepath.FromSlash(f.Path)) {
-			continue
-		}
-		if fi, err := os.Lstat(p); err != nil || !fi.Mode().IsRegular() {
+		if !f.Selected || f.Progress >= 1 || keep[p] || !filepath.IsLocal(filepath.FromSlash(f.Path)) || !onDisk(p) {
 			continue
 		}
 		if err := os.Remove(p); err != nil {
-			d.opts.Log.Warn("could not delete an unfinished file", "file", p, "err", err)
+			log.Warn("could not delete an unfinished file", "file", p, "err", err)
 		}
 	}
 	return nil

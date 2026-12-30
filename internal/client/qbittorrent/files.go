@@ -88,7 +88,7 @@ func (c *Client) SelectFiles(ctx context.Context, hash string, on, off []int) er
 			}
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("qbittorrent: the file selection of %s did not take effect within %s", hash, c.stopWait)
+			return fmt.Errorf("qbittorrent: %w: %s, within %s", client.ErrNotSelected, hash, c.stopWait)
 		}
 		if err := sleep(ctx, c.stopPoll); err != nil {
 			return err

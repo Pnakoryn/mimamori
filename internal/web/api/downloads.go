@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Pnakoryn/mimamori/internal/client"
+	"github.com/Pnakoryn/mimamori/internal/dispatch"
 	"github.com/Pnakoryn/mimamori/internal/ledger"
 	"github.com/Pnakoryn/mimamori/internal/store"
 	"github.com/Pnakoryn/mimamori/internal/web/route"
@@ -123,7 +124,14 @@ func (a *API) removeDownload(ctx context.Context, d store.Download, deleteFiles 
 	}
 	// A dry run never contacts the client, so the record is all there is to change.
 	if a.Client != nil && !a.dryRun(ctx) {
-		if err := a.Client.Remove(ctx, d.InfoHash, deleteFiles); err != nil {
+		var err error
+		if deleteFiles && d.State != store.DownloadCompleted {
+			// Its torrent may hold episodes that are in the library already.
+			err = dispatch.RemoveUnfinished(ctx, a.Store, a.Client, a.Config(ctx).LibraryRoot, d, a.Log)
+		} else {
+			err = a.Client.Remove(ctx, d.InfoHash, deleteFiles)
+		}
+		if err != nil {
 			return d, &route.HTTPError{Status: http.StatusBadGateway, Msg: fmt.Sprintf("download client: %v", err)}
 		}
 	}

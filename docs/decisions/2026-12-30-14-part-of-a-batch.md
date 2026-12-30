@@ -14,7 +14,9 @@ whole batch.
   up to about 1.5 s. `SelectFiles` waits for that, else the new episode would count as downloaded.
 - Deleting a torrent with its files also deletes the files that were left out, and those that were
   on disk before. So a torrent that never started is removed with files kept (the issue asked for
-  "with its data"; there is none), and a stalled extension deletes only its unfinished files.
+  "with its data"; there is none), and a stalled or removed extension deletes only its unfinished files.
+- With the option to keep unselected files in `.unwanted` on (5.x), leaving out a file that is on disk
+  moves it there, out of the library. So files on disk stay selected when a torrent is added anew.
 - Pieces that cross into a left-out file go to a hidden `.<hash>.parts` file, which the scan ignores.
 
 `downloads.partial` is a column of its own because `episodes` already means "planned for" on rows

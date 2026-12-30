@@ -190,14 +190,18 @@ func TestPartialAddSelectsBeforeStarting(t *testing.T) {
 }
 
 func TestPartialAddFailureRemovesTheTorrent(t *testing.T) {
-	for name, mod := range map[string]func(*selectorFake){
-		"other files":  func(f *selectorFake) { f.files["b1"] = f.files["b1"][:3] },
-		"select fails": func(f *selectorFake) { f.failAt = "select" },
-		"no effect":    func(f *selectorFake) { f.ignore = true },
+	for name, c := range map[string]struct {
+		mod   func(*selectorFake)
+		noted bool // the planner leaves the part alone for a day
+	}{
+		"other files": {func(f *selectorFake) { f.files["b1"] = f.files["b1"][:3] }, true},
+		"no effect":   {func(f *selectorFake) { f.ignore = true }, true},
+		// A client or a run that stopped says nothing about the torrent.
+		"select fails": {func(f *selectorFake) { f.failAt = "select" }, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e, f := partialSetup(t)
-			mod(f)
+			c.mod(f)
 			rep := e.dispatch(plan(partialPick(3, 4)))
 			if rep.Entries[0].Action != ActionFailed || len(f.torrents) != 0 || len(e.downloads()) != 0 {
 				t.Errorf("entry %+v, torrents %v, rows %v", rep.Entries[0], f.torrents, e.downloads())
@@ -205,8 +209,8 @@ func TestPartialAddFailureRemovesTheTorrent(t *testing.T) {
 			if slices.Contains(f.steps, "start") || slices.Contains(f.deleted, true) {
 				t.Errorf("steps %v, deleted files %v", f.steps, f.deleted)
 			}
-			if _, err := e.st.CacheGet(t.Context(), "planner:noselect:b1"); err != nil {
-				t.Errorf("the failure is not noted: %v", err)
+			if _, err := e.st.CacheGet(t.Context(), "planner:noselect:b1"); (err == nil) != c.noted {
+				t.Errorf("failure noted: %v, want %v", err == nil, c.noted)
 			}
 		})
 	}
@@ -335,15 +339,24 @@ func TestPartialDownloadIsExtended(t *testing.T) {
 	}
 }
 
-// The requested file was downloaded and deleted since: selecting it again would do nothing.
+// Episode 3 was downloaded and deleted since, so selecting it again would do nothing, also when
+// another episode is asked for with it. Episode 4 is on disk and stays selected.
 func TestPartialDownloadOfADeletedFileIsAddedAnew(t *testing.T) {
 	e, f := partialSetup(t)
 	e.finishPartial(f)
-	rep := e.dispatch(plan(partialPick(3)))
+	if err := os.Remove(filepath.Join(e.root, "Show One", epFile(3))); err != nil {
+		t.Fatal(err)
+	}
+	rep := e.dispatch(plan(partialPick(1, 3)))
 	if rep.Entries[0].Action != ActionAdded || len(f.adds) != 2 || !slices.Equal(f.deleted, []bool{false}) {
 		t.Fatalf("entry %+v, adds %d, deleted files %v", rep.Entries[0], len(f.adds), f.deleted)
 	}
-	e.checkPartial(f, 3)
+	if got, want := f.selected("b1"), []string{epFile(1), epFile(3), epFile(4)}; !slices.Equal(got, want) {
+		t.Errorf("selected %v, want %v", got, want)
+	}
+	if d := e.downloads()["b1"]; !slices.Equal(d.HeldEpisodes(), []int{1, 3}) {
+		t.Errorf("row %+v", d)
+	}
 }
 
 // Removing a torrent with its files deletes all of them: the episodes that are in the library

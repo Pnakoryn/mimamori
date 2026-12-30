@@ -980,7 +980,8 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
   *its own* episodes no longer applies; the group rule, the airing status and the 70 % of the
   *wanted* episodes stay. The pick names the files to keep and to leave out: only a video or
   subtitle that surely belongs to an unwanted episode is left out, fonts and extras stay. Without a
-  usable list the batch is judged as a whole, and the reason says why. A completed partial download
+  usable list the batch is judged as a whole, and the reason says why; when a later run may get the
+  part (fetch limit, host down, a selection that failed) it waits instead. A completed partial download
   is picked again for wanted episodes it left out. A manual grab planned for some episodes of a
   batch selects their files too, when the list is usable.
 - **Unresolved** wanted episodes carry one reason: searched without result (with the next
@@ -1090,16 +1091,17 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
   the tag `mimamori-pending`, its files are matched by path (never by position), selected and read
   back, then the row is written (`downloads.partial`, `episodes` = the selected ones), the torrent
   started and the tag swapped for the real ones. Before the row, any failure removes the torrent and
-  the pick fails: never the whole batch instead, and the planner leaves the torrent's parts alone for
-  a day. `recoverPending` runs before every listing: a pending torrent with an active row is started
+  the pick fails: never the whole batch instead. When the client did not apply the selection the
+  planner leaves the torrent alone for a day. A left-out file that is on disk already stays selected:
+  qBittorrent's ".unwanted" option would move it out of the library. `recoverPending` runs before every listing: a pending torrent with an active row is started
   and tagged, one without is removed. A torrent the client holds without our tags is not touched.
   For a partial row the ledger and the wanted calculation count `episodes`, not the range
   (`Download.HeldEpisodes`). More episodes of a finished torrent still in the client are selected in
   place, deselecting nothing (the range then spans all its files); when the client has the file
   already (it was deleted since) the torrent is removed, files kept, and the part added anew.
   Clients delete **every** file of a torrent, left-out ones too, so a torrent that never started is
-  removed with files kept, and a stalled partial download that shares its torrent with library files
-  of other episodes loses only its unfinished files.
+  removed with files kept, and a stalled or hand-removed partial download that shares its torrent with
+  library files of other episodes loses only its unfinished files (`dispatch.RemoveUnfinished`).
 - **Track.** `Track(ctx)` lists the client by tag and updates the active rows (queued /
   downloading / stalled): completed torrents rescan their series (`ScanSeries`) and become
   `completed`; a failed rescan keeps the row active so it is retried; client errors become
