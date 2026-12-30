@@ -41,7 +41,4 @@ Each rule is a mistake an agent made here. `make lint` enforces the mechanical o
 <!-- harness:start -->
 ## Loop config
 `.loop/config.json` is generated: edit `.harness/overlay/.loop/config.json`, then `harness update`; the fields: agent-loop `loop/README.md`.
-
-## Work packets
-Work packets: Beads; rules in `.beads/PRIME.md` (injected at session start in Claude Code; read it yourself in other agents).
 <!-- harness:end -->
