@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Package torrentfile holds what download-client adapters share about .torrent files and
-// magnet links: the info hash, and fetching a file to upload it.
+// Package torrentfile holds what download-client adapters and the planner share about
+// .torrent files and magnet links: the info hash, the file list, and fetching a file.
 package torrentfile
 
 import (
@@ -166,6 +166,16 @@ func MagnetHash(magnet string) (string, error) {
 	return "", errors.New("magnet link has no btih info hash")
 }
 
+// StatusError is Fetch's error for an answer other than 200. It does not hold the link,
+// which may carry a credential.
+type StatusError struct {
+	Code int
+	// RetryAfter is the answer's Retry-After header, as sent.
+	RetryAfter string
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("fetch .torrent: HTTP %d", e.Code) }
+
 // Fetch downloads the .torrent file at link with a client that carries no cookies of the
 // download client (the link is a source's). timeout and transport come from hc, which may be
 // nil. A stopped add uploads the file itself instead of letting the client fetch the link
@@ -173,7 +183,7 @@ func MagnetHash(magnet string) (string, error) {
 func Fetch(ctx context.Context, hc *http.Client, link string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
-		return nil, fmt.Errorf("fetch .torrent: %w", err)
+		return nil, errors.New("fetch .torrent: invalid link") // not wrapped: it quotes the link
 	}
 	plain := &http.Client{Timeout: 30 * time.Second}
 	if hc != nil {
@@ -181,18 +191,22 @@ func Fetch(ctx context.Context, hc *http.Client, link string) ([]byte, error) {
 	}
 	resp, err := plain.Do(req)
 	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err // drop the link, which may carry a credential
+		}
 		return nil, fmt.Errorf("fetch .torrent: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("fetch .torrent %s: HTTP %d", link, resp.StatusCode)
+		return nil, &StatusError{Code: resp.StatusCode, RetryAfter: resp.Header.Get("Retry-After")}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxTorrentFile+1))
 	if err != nil {
 		return nil, fmt.Errorf("fetch .torrent: %w", err)
 	}
 	if len(body) > maxTorrentFile {
-		return nil, fmt.Errorf("fetch .torrent %s: larger than %d bytes", link, maxTorrentFile)
+		return nil, fmt.Errorf("fetch .torrent: larger than %d bytes", maxTorrentFile)
 	}
 	return body, nil
 }
