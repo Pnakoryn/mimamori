@@ -264,8 +264,8 @@ func (r *repo) RedownloadDownload(ctx context.Context, d Download) error {
 	if err != nil {
 		return err
 	}
-	return r.mustAffect(ctx, `UPDATE downloads SET series_id = ?, ep_from = ?, ep_to = ?, episodes = ?, client_id = ?,
+	return r.mustAffect(ctx, `UPDATE downloads SET series_id = ?, ep_from = ?, ep_to = ?, episodes = ?, partial = ?, client_id = ?,
 		save_path = ?, state = ?, added_at = ?, finished_at = NULL, stalled_since = NULL, error = '', progress = 0
 		WHERE infohash = ?`,
-		d.SeriesID, d.EpFrom, d.EpTo, eps, d.ClientID, d.SavePath, string(d.State), d.AddedAt.Unix(), d.InfoHash)
+		d.SeriesID, d.EpFrom, d.EpTo, eps, d.Partial, d.ClientID, d.SavePath, string(d.State), d.AddedAt.Unix(), d.InfoHash)
 }

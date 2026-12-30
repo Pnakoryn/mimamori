@@ -970,9 +970,19 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
   then group rank, between buckets). (3) *Gap fill*, any airing status: batches that cover
   wanted episodes no pick covers, greedily; singles inside them are dropped. So a library with
   1–5 present gets singles 6–12 rather than a 1–12 batch (only 58 % of the batch is wanted),
-  unless some of 6–12 have no single. Rank-1 candidates the planner does not pick become
+  unless some of 6–12 have no single, or the client can download the batch in part. Rank-1 candidates the planner does not pick become
   `skipped` with the reason ("episode 4 is covered by a picked batch", "only 7 of its 12
   episodes are wanted (58%, need 70%)", "downloaded before (stalled)", …).
+- **Part of a batch** (`filelist.go`, `Pick.Files`). When the client can select files
+  (`client.SelectorOf`: qBittorrent) and only some episodes of a batch are wanted, its file list is
+  read as above (same limit of 5 fetches per run, releases with unknown episodes first). When every
+  video file maps to the series and together they are exactly the batch's episodes, the 70 % share of
+  *its own* episodes no longer applies; the group rule, the airing status and the 70 % of the
+  *wanted* episodes stay. The pick names the files to keep and to leave out: only a video or
+  subtitle that surely belongs to an unwanted episode is left out, fonts and extras stay. Without a
+  usable list the batch is judged as a whole, and the reason says why. A completed partial download
+  is picked again for wanted episodes it left out. A manual grab planned for some episodes of a
+  batch selects their files too, when the list is usable.
 - **Unresolved** wanted episodes carry one reason: searched without result (with the next
   search time), backed off until, budget exhausted, source failed, or waiting for a backfill
   run; plus how many releases for them the rules rejected.
@@ -1076,6 +1086,20 @@ than 2 min and nothing was written (`?run=1` runs it again). Every HTML `GET` an
 - **Crash safety.** `Add` comes before the row, so a crash in between leaves a tagged torrent
   without a row. `Dispatch` adopts it when it is picked again; `Track` adopts every torrent with
   an `mimamori-<id>` tag of a known series and no row (episodes read from the torrent name).
+- **Partial downloads** (`partial.go`, `client.FileSelector`). The torrent is added stopped with only
+  the tag `mimamori-pending`, its files are matched by path (never by position), selected and read
+  back, then the row is written (`downloads.partial`, `episodes` = the selected ones), the torrent
+  started and the tag swapped for the real ones. Before the row, any failure removes the torrent and
+  the pick fails: never the whole batch instead, and the planner leaves the torrent's parts alone for
+  a day. `recoverPending` runs before every listing: a pending torrent with an active row is started
+  and tagged, one without is removed. A torrent the client holds without our tags is not touched.
+  For a partial row the ledger and the wanted calculation count `episodes`, not the range
+  (`Download.HeldEpisodes`). More episodes of a finished torrent still in the client are selected in
+  place, deselecting nothing (the range then spans all its files); when the client has the file
+  already (it was deleted since) the torrent is removed, files kept, and the part added anew.
+  Clients delete **every** file of a torrent, left-out ones too, so a torrent that never started is
+  removed with files kept, and a stalled partial download that shares its torrent with library files
+  of other episodes loses only its unfinished files.
 - **Track.** `Track(ctx)` lists the client by tag and updates the active rows (queued /
   downloading / stalled): completed torrents rescan their series (`ScanSeries`) and become
   `completed`; a failed rescan keeps the row active so it is retried; client errors become
@@ -1643,7 +1667,7 @@ releases(infohash PK, source, title, link, view_url, size, seeders, leechers, tr
          remake, pub_date, parsed_json, series_id NULL, ep_from, ep_to, is_batch,
          confidence, first_seen, last_seen)
 decisions(run_id, infohash, series_id, verdict[picked|rejected|skipped], reasons_json)
-downloads(id, infohash UNIQUE, series_id, ep_from, ep_to, episodes (JSON, the planned ones when fewer; NULL), client_id, save_path,
+downloads(id, infohash UNIQUE, series_id, ep_from, ep_to, episodes (JSON, the planned ones when fewer; NULL), partial (only `episodes` are downloaded), client_id, save_path,
           state[queued|downloading|completed|failed|stalled|removed], added_at, finished_at, error)
 rules(id, name, enabled, priority, action, match, scope_series_json, conditions_json)
 group_priority(group_name, rank, scope_series_id NULL)

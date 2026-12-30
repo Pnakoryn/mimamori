@@ -322,11 +322,8 @@ func (c *Calculator) one(ctx context.Context, g *snapshot, s store.Series) (Resu
 		}
 	}
 	for _, d := range g.downloads[s.ID] {
-		if d.EpFrom == nil || d.EpTo == nil {
-			continue
-		}
 		state := downloadState(d, g.live)
-		for ep := *d.EpFrom; ep <= *d.EpTo; ep++ {
+		for _, ep := range d.HeldEpisodes() {
 			switch state {
 			case store.DownloadQueued, store.DownloadDownloading, store.DownloadStalled:
 				in.InFlight = append(in.InFlight, ep)

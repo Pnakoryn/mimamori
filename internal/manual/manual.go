@@ -135,6 +135,7 @@ func (s *Service) planner(ctx context.Context) (*planner.Planner, *config.Config
 		opts.Fallback = s.Fallback
 	}
 	opts.Indexers = s.Indexers
+	_, opts.SelectFiles = client.SelectorOf(s.Client)
 	return planner.New(s.Store, s.Source, eng, re, opts), cfg, nil
 }
 
@@ -278,6 +279,11 @@ func (s *Service) GrabWith(ctx context.Context, seriesID int64, infoHash string,
 	pick := planner.ManualPick(res.SeriesTitle, seriesID, hit)
 	if planned := plannedOf(hit.Episodes, o.Episodes); len(planned) > 0 {
 		pick.Episodes = planned
+		if !cfg.DryRun() {
+			if pick.Files, err = pl.SelectEpisodes(ctx, pick, hit.Episodes); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return s.grab(ctx, cfg, pick, o.Queue, &Outcome{Hit: *hit, DryRun: cfg.DryRun()})
 }

@@ -17,6 +17,7 @@ import (
 func contractFake(sc clienttest.Scenario) *fake {
 	f := newFake()
 	f.stateful, f.api, f.honour = true, "2.11.4", "stopped"
+	f.files = []map[string]any{{"index": 0, "name": "t", "priority": 1, "progress": 0}}
 	f.badPass = sc == clienttest.BadCredentials
 	return f
 }

@@ -25,6 +25,10 @@ const APIVersion = 1
 // Tag is put on every torrent we add; SeriesTag adds the per-series tag.
 const Tag = "mimamori"
 
+// PendingTag marks a torrent whose files are being selected (FileSelector). It carries no
+// other tag of ours until it was started, so a torrent left behind by a crash is recognised.
+const PendingTag = Tag + "-pending"
+
 // SeriesTag returns the per-series tag, "mimamori-<anilistId>".
 func SeriesTag(anilistID int64) string {
 	return Tag + "-" + strconv.FormatInt(anilistID, 10)
@@ -195,6 +199,8 @@ type Capabilities struct {
 	IncompleteDir bool `json:"incomplete_dir"`
 	// SpeedLimits: per-torrent speed limits (no AddRequest field yet).
 	SpeedLimits bool `json:"speed_limits"`
+	// FileSelection: single files of a torrent can be left out (FileSelector).
+	FileSelection bool `json:"file_selection"`
 }
 
 // Capable is implemented by every registered client (the contract suite requires it). It
@@ -242,6 +248,40 @@ type FileMover interface {
 	RenameFile(ctx context.Context, hash, oldPath, newPath string) error
 	// Files lists the torrent's files, relative to its save path, slash-separated.
 	Files(ctx context.Context, hash string) ([]string, error)
+}
+
+// File is one file of a torrent in the client.
+type File struct {
+	// Index is the client's own number of the file, for SelectFiles.
+	Index int
+	// Path is relative to the torrent's save path, slash-separated.
+	Path string
+	// Selected is false for a file the client leaves out.
+	Selected bool
+	Progress float64 // 0..1
+}
+
+// FileSelector is implemented by clients that can download only some files of a torrent
+// (Capabilities.FileSelection; use SelectorOf). The torrent is added Paused with PendingTag,
+// its files are selected, and only then it is started and gets its real tags.
+type FileSelector interface {
+	// FileList lists the torrent's files.
+	FileList(ctx context.Context, hash string) ([]File, error)
+	// SelectFiles selects the files on and leaves out the files off, by File.Index. It returns
+	// only once the client lists them so, and no longer reports the torrent complete when a
+	// newly selected file is not.
+	SelectFiles(ctx context.Context, hash string, on, off []int) error
+	// Start starts a stopped torrent; a running one stays as it is.
+	Start(ctx context.Context, hash string) error
+	// Retag adds and removes tags of the torrent.
+	Retag(ctx context.Context, hash string, add, remove []string) error
+}
+
+// SelectorOf returns c's FileSelector when it declares the capability.
+func SelectorOf(c DownloadClient) (FileSelector, bool) {
+	caps, _ := CapabilitiesOf(c)
+	s, ok := c.(FileSelector)
+	return s, ok && caps.FileSelection
 }
 
 // Provider hands out the download client to use now. A client whose connection settings

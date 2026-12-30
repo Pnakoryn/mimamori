@@ -236,6 +236,48 @@ func Run(t *testing.T, h Harness) {
 		}
 	})
 
+	t.Run("file selection", func(t *testing.T) {
+		c := h.New(t, Normal)
+		sel, ok := client.SelectorOf(c)
+		if caps(t, c).FileSelection != ok {
+			t.Fatal("the capability FileSelection is declared without a client.FileSelector")
+		}
+		if !ok {
+			return
+		}
+		hash := add(t, c, "contract-files.bin", true)
+		selected := func() bool {
+			t.Helper()
+			files, err := sel.FileList(ctx, hash)
+			if err != nil || len(files) != 1 {
+				t.Fatalf("FileList = %v, %v; want the one file", files, err)
+			}
+			return files[0].Selected
+		}
+		files, err := sel.FileList(ctx, hash)
+		if err != nil || len(files) != 1 || !files[0].Selected {
+			t.Fatalf("FileList = %v, %v; want the one file, selected", files, err)
+		}
+		if err := sel.SelectFiles(ctx, hash, nil, []int{files[0].Index}); err != nil || selected() {
+			t.Errorf("leaving the file out: %v, still selected: %v", err, selected())
+		}
+		if err := sel.SelectFiles(ctx, hash, []int{files[0].Index}, nil); err != nil || !selected() {
+			t.Errorf("selecting the file: %v, selected: %v", err, selected())
+		}
+		if err := sel.Retag(ctx, hash, []string{Tag + "-new"}, []string{Tag}); err != nil {
+			t.Fatalf("Retag: %v", err)
+		}
+		if _, old := find(t, c, Tag, hash); old {
+			t.Error("the removed tag is still there")
+		}
+		if err := sel.Start(ctx, hash); err != nil {
+			t.Fatalf("Start: %v", err)
+		}
+		if tr, ok := find(t, c, Tag+"-new", hash); !ok || tr.Stopped {
+			t.Errorf("after Start: listed with the new tag %v, stopped %v", ok, tr.Stopped)
+		}
+	})
+
 	t.Run("remove", func(t *testing.T) {
 		c := h.New(t, Normal)
 		hash := add(t, c, "contract-remove.bin", false)

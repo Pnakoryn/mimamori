@@ -306,6 +306,23 @@ func TestScanSeries(t *testing.T) {
 	}
 }
 
+// What qBittorrent keeps of files left out of a torrent (pieces cross file borders) is no episode.
+func TestScanIgnoresFragmentsOfDeselectedFiles(t *testing.T) {
+	root := t.TempDir()
+	const dir = "Mob Psycho 100 II/[G] Mob Psycho 100 II [Batch]/"
+	touch(t, root, dir+"[G] Mob Psycho 100 II - 05.mkv", "")
+	touch(t, root, dir+".unwanted/[G] Mob Psycho 100 II - 04.mkv", "")
+	touch(t, root, "Mob Psycho 100 II/.5e6adb66f54ba57d6bc42d2b36843f673a644781.parts", "")
+	_, sc := newFixture(t, root)
+	rep, err := sc.Scan(context.Background(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Files) != 1 || rep.Files[0].EpFrom == nil || *rep.Files[0].EpFrom != 5 {
+		t.Errorf("files %+v, want only episode 5", rep.Files)
+	}
+}
+
 func TestScanNeverCreatesFolders(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()

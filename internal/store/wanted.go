@@ -38,7 +38,10 @@ type Download struct {
 	// Episodes are the episodes the download was planned for when they are fewer than
 	// EpFrom-EpTo (a grab of 4-5 from a 1-28 batch); nil: the whole range. An upsert
 	// without them keeps the stored ones.
-	Episodes   []int
+	Episodes []int
+	// Partial: the client downloads only Episodes (a file selection), so the other episodes of
+	// EpFrom-EpTo are not coming with it.
+	Partial    bool
 	ClientID   string
 	SavePath   string
 	State      DownloadState
@@ -49,6 +52,31 @@ type Download struct {
 	Error        string
 	// Progress is the last progress the tracker saw, 0..1; 1 once completed.
 	Progress float64
+}
+
+// HeldEpisodes are the episodes the torrent brings: Episodes of a partial download, else the
+// whole range. nil when they are unknown (or the range is a misparse).
+func (d Download) HeldEpisodes() []int {
+	if d.Partial {
+		return d.Episodes
+	}
+	if d.EpFrom == nil || d.EpTo == nil || *d.EpTo-*d.EpFrom > 5000 {
+		return nil
+	}
+	var out []int
+	for ep := max(*d.EpFrom, 0); ep <= *d.EpTo; ep++ {
+		out = append(out, ep)
+	}
+	return out
+}
+
+// FileSelection says which files of a torrent to download. Paths are those of the .torrent
+// file ("/"-separated, with the torrent's own folder).
+type FileSelection struct {
+	Keep []string `json:"keep"`
+	Skip []string `json:"skip"`
+	// Size is the size of the kept files in bytes.
+	Size int64 `json:"size"`
 }
 
 // plannedEpisodes is the downloads.episodes value of eps: a JSON array, NULL for nil.
@@ -78,16 +106,16 @@ func (r *repo) UpsertDownload(ctx context.Context, d Download) error {
 		return err
 	}
 	_, err = r.w.ExecContext(ctx, `INSERT INTO downloads
-		(infohash, series_id, ep_from, ep_to, episodes, client_id, save_path, state, added_at, finished_at, error, stalled_since, progress)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		(infohash, series_id, ep_from, ep_to, episodes, client_id, save_path, state, added_at, finished_at, error, stalled_since, progress, partial)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(infohash) DO UPDATE SET
 			series_id = excluded.series_id, ep_from = excluded.ep_from, ep_to = excluded.ep_to,
 			episodes = COALESCE(excluded.episodes, downloads.episodes),
 			client_id = excluded.client_id, save_path = excluded.save_path, state = excluded.state,
 			finished_at = excluded.finished_at, error = excluded.error,
-			stalled_since = excluded.stalled_since, progress = excluded.progress`,
+			stalled_since = excluded.stalled_since, progress = excluded.progress, partial = excluded.partial`,
 		d.InfoHash, d.SeriesID, d.EpFrom, d.EpTo, eps, d.ClientID, d.SavePath, string(d.State),
-		d.AddedAt.Unix(), fin, d.Error, stalled, d.Progress)
+		d.AddedAt.Unix(), fin, d.Error, stalled, d.Progress, d.Partial)
 	if err != nil {
 		return fmt.Errorf("store: upsert download %q: %w", d.InfoHash, err)
 	}
@@ -97,7 +125,7 @@ func (r *repo) UpsertDownload(ctx context.Context, d Download) error {
 // ListDownloads returns every download, oldest first.
 func (r *repo) ListDownloads(ctx context.Context) ([]Download, error) {
 	rows, err := r.r.QueryContext(ctx, `SELECT id, infohash, series_id, ep_from, ep_to, episodes, client_id,
-		save_path, state, added_at, finished_at, error, stalled_since, progress FROM downloads ORDER BY id`)
+		save_path, state, added_at, finished_at, error, stalled_since, progress, partial FROM downloads ORDER BY id`)
 	if err != nil {
 		return nil, fmt.Errorf("store: list downloads: %w", err)
 	}
@@ -112,7 +140,7 @@ func (r *repo) ListDownloads(ctx context.Context) ([]Download, error) {
 			eps                            sql.NullString
 		)
 		if err := rows.Scan(&d.ID, &d.InfoHash, &series, &from, &to, &eps, &d.ClientID, &d.SavePath,
-			&state, &added, &fin, &d.Error, &stalled, &d.Progress); err != nil {
+			&state, &added, &fin, &d.Error, &stalled, &d.Progress, &d.Partial); err != nil {
 			return nil, fmt.Errorf("store: list downloads: %w", err)
 		}
 		if eps.Valid {

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Pnakoryn/mimamori/internal/diskspace"
 	"github.com/Pnakoryn/mimamori/internal/library"
 	"github.com/Pnakoryn/mimamori/internal/rules"
 	"github.com/Pnakoryn/mimamori/internal/store"
@@ -31,7 +32,17 @@ type option struct {
 	listed   bool
 	seeders  int
 	hash     string
-	again    bool // downloaded before; picked again for requested episodes
+	again    bool // downloaded before; picked again for more of its episodes
+	// files are the files of the wanted episodes when only they are downloaded.
+	files *store.FileSelection
+}
+
+// extra is how many episodes come with the option that are not wanted.
+func (o option) extra() int {
+	if o.files != nil {
+		return 0
+	}
+	return len(o.eps) - len(o.wanted)
 }
 
 // choice is a pick with its reason.
@@ -115,7 +126,8 @@ func nameEpisodes(c *rules.Candidate) []int {
 //  1. Finished series: batches whose episodes are mostly wanted (at least
 //     BatchMinCoverage of them) and whose group is acceptable are taken greedily, most
 //     newly covered episodes first; together they must cover at least BatchMinCoverage
-//     of the wanted episodes, else none is taken.
+//     of the wanted episodes, else none is taken. The share of a batch's own episodes does
+//     not matter when only its wanted files are downloaded.
 //  2. The best single release of every wanted episode still uncovered.
 //  3. Batches that cover wanted episodes no pick covers yet, greedily; singles inside a
 //     batch taken here are dropped, since the batch downloads them anyway.
@@ -146,6 +158,10 @@ func (pl *Planner) choose(t *target, cands []rules.Candidate, res []rules.Result
 		if o.again {
 			reason += " (downloaded before; requested again)"
 		}
+		if o.files != nil {
+			reason += fmt.Sprintf("; downloads only episodes %s of %s (%d of %d files, %s)", formatEpisodes(o.wanted), formatEpisodes(o.eps),
+				len(o.files.Keep), len(o.files.Keep)+len(o.files.Skip), diskspace.Human(uint64(max(o.files.Size, 0)))) //nolint:gosec // G115: not negative
+		}
 		picks[o.idx] = choice{opt: o, reason: reason}
 		for _, e := range o.wanted {
 			sel.covered[e] = true
@@ -161,9 +177,12 @@ func (pl *Planner) choose(t *target, cands []rules.Candidate, res []rules.Result
 		for _, b := range batches {
 			eff := float64(len(b.wanted)) / float64(len(b.eps))
 			switch {
-			case eff < need:
+			case eff < need && b.files == nil:
 				batchWhy[b.idx] = fmt.Sprintf("only %d of its %d episodes are wanted (%s, need %s)",
 					len(b.wanted), len(b.eps), pct(eff), pct(need))
+				if w := t.wholeWhy[b.hash]; w != "" {
+					batchWhy[b.idx] += "; its files cannot be chosen: " + w
+				}
 			case !pl.groupOK(t.series.ID, b):
 				batchWhy[b.idx] = fmt.Sprintf("group %q is not ranked high enough to prefer its batch",
 					cands[b.idx].Info.Group)
@@ -289,7 +308,8 @@ func (pl *Planner) options(t *target, cands []rules.Candidate, res []rules.Resul
 		}
 		c := &cands[i]
 		st, again := dl[c.Release.InfoHash]
-		if again && (st != store.DownloadCompleted || len(t.requested) == 0) {
+		had, partial := t.partial[c.Release.InfoHash]
+		if again && (st != store.DownloadCompleted || len(t.requested) == 0 && !partial) {
 			why[i] = fmt.Sprintf("skipped: downloaded before (%s)", st)
 			continue
 		}
@@ -324,15 +344,22 @@ func (pl *Planner) options(t *target, cands []rules.Candidate, res []rules.Resul
 			}
 			continue
 		}
-		// A completed release is fetched again only for episodes the user asked for again.
-		if again && !slices.ContainsFunc(w, func(e int) bool { return t.requested[e] }) {
+		var files *store.FileSelection
+		if m := t.maps[c.Release.InfoHash]; m != nil && batch && len(w) < len(eps) {
+			files = m.selection(pl.ident, t.series.ID, w)
+		}
+		// A completed release is fetched again only for episodes the user asked for again, or
+		// that a partial download left out.
+		if again && !slices.ContainsFunc(w, func(e int) bool {
+			return t.requested[e] || partial && files != nil && !slices.Contains(had, e)
+		}) {
 			why[i] = fmt.Sprintf("skipped: downloaded before (%s)", st)
 			continue
 		}
 		group, listed := pl.rules.GroupRank(t.series.ID, c.Info.Group)
 		o := option{idx: i, eps: eps, wanted: w, batch: batch, explicit: explicit,
 			rank: res[i].Rank, group: group, listed: listed, seeders: c.Release.Seeders, hash: c.Release.InfoHash,
-			again: again}
+			again: again, files: files}
 		b := res[i].Bucket
 		if cur, ok := best[b]; ok && cur.rank <= o.rank {
 			continue // the rules already explain the lower rank
@@ -428,8 +455,7 @@ func betterBatch(a, b option) bool {
 	if a.group != b.group {
 		return a.group < b.group
 	}
-	wa, wb := len(a.eps)-len(a.wanted), len(b.eps)-len(b.wanted)
-	if wa != wb {
+	if wa, wb := a.extra(), b.extra(); wa != wb {
 		return wa < wb
 	}
 	if a.rank != b.rank {

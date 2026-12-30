@@ -246,6 +246,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, runID int64, plan *planner.Pl
 	}
 	var live map[string]client.Torrent
 	if !d.opts.DryRun && !d.opts.Queue && rep.Paused == "" && len(plan.Picks) > 0 {
+		d.recoverPending(ctx)
 		ts, err := d.dl.List(ctx, client.Tag)
 		if err != nil {
 			return nil, fmt.Errorf("dispatch: list client: %w", err)
@@ -282,7 +283,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, runID int64, plan *planner.Pl
 			}
 			from, to := episodeRange(p)
 			d.add(ctx, runID, addTarget{SeriesID: p.SeriesID, Title: p.Release.Title, Link: p.Release.Link,
-				Source: p.Release.Source, From: from, To: to, Episodes: p.Episodes, Upgrade: p.Upgrade}, hash, live, again, &e)
+				Source: p.Release.Source, From: from, To: to, Episodes: p.Episodes, Upgrade: p.Upgrade, Files: p.Files}, hash, live, again, &e)
 			if e.Action != ActionFailed {
 				known[hash] = store.Download{InfoHash: hash, State: store.DownloadQueued}
 				added = true
@@ -319,6 +320,10 @@ func (d *Dispatcher) add(ctx context.Context, runID int64, p addTarget, hash str
 		row.Episodes = slices.Clone(p.Episodes)
 	}
 
+	if t, ok := live[hash]; p.Files != nil && (!ok || again != nil && again.State == store.DownloadCompleted) {
+		d.addPartial(ctx, runID, p, row, t, ok, again, e)
+		return
+	}
 	if t, ok := live[hash]; ok && (t.Refused() || again != nil && again.State == store.DownloadCompleted) {
 		if err := d.dl.Remove(ctx, t.Hash, false); err != nil {
 			d.fail(ctx, runID, e, p, fmt.Errorf("remove the finished torrent before adding it again: %w", err))
@@ -329,6 +334,9 @@ func (d *Dispatcher) add(ctx context.Context, runID int64, p addTarget, hash str
 	if t, ok := live[hash]; ok {
 		e.Action, e.SavePath = ActionAdopted, t.SavePath
 		row.ClientID, row.SavePath, row.State = t.Hash, t.SavePath, stateOf(t.State)
+		if again != nil && again.Partial { // the torrent still has that selection
+			row.Partial, row.Episodes, row.EpFrom, row.EpTo = true, again.Episodes, again.EpFrom, again.EpTo
+		}
 		if row.State == store.DownloadCompleted {
 			row.State = store.DownloadQueued // Track runs the move, organise and rescan of a finished torrent
 		}
@@ -492,6 +500,8 @@ type addTarget struct {
 	Episodes []int
 	// Upgrade is set when the download replaces the file of an episode (§4.2.13).
 	Upgrade *store.UpgradeSpec
+	// Files is set when only some files of the torrent are downloaded (partial.go).
+	Files *store.FileSelection
 }
 
 // seriesDir is the folder a new download of the series is saved to, created on demand:
@@ -575,9 +585,9 @@ func (d *Dispatcher) plannedFolder(ctx context.Context, seriesID int64) string {
 }
 
 // episodeRange gives the whole-episode range a download holds: the full range of a batch,
-// the wanted episodes of a single.
+// the wanted episodes of a single or of a partial download.
 func episodeRange(p planner.Pick) (from, to *int) {
-	if p.Batch && p.Match.Episodes != nil {
+	if p.Files == nil && p.Batch && p.Match.Episodes != nil {
 		return rangeOf(*p.Match.Episodes)
 	}
 	if len(p.Episodes) > 0 {

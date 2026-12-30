@@ -31,7 +31,10 @@ func (d *Dispatcher) enqueue(ctx context.Context, runID int64, p planner.Pick, b
 		Link: p.Release.Link, ViewURL: p.Release.ViewURL, Source: p.Release.Source, Group: p.Info.Group,
 		Size: p.Release.Size, Seeders: p.Release.Seeders, Batch: p.Batch, Episodes: slices.Clone(p.Episodes),
 		EpFrom: from, EpTo: to, Reasons: slices.Clone(p.Reasons), RunID: runID, CreatedAt: now, ExpiresAt: now.Add(exp),
-		Upgrade: p.Upgrade, CreatedBy: by,
+		Upgrade: p.Upgrade, CreatedBy: by, Files: p.Files,
+	}
+	if p.Files != nil {
+		a.Size = p.Files.Size
 	}
 	err := d.st.WithTx(ctx, func(tx *store.Tx) error {
 		pending, err := tx.ListApprovals(ctx, 0, store.ApprovalPending)
@@ -89,9 +92,9 @@ func (d *Dispatcher) Approve(ctx context.Context, a store.Approval) (Entry, erro
 	}
 	hash := strings.ToLower(a.InfoHash)
 	e := Entry{ApprovalID: a.ID, Pick: planner.Pick{SeriesID: a.SeriesID, Episodes: a.Episodes, Batch: a.Batch,
-		Reasons: a.Reasons, Release: source.Release{InfoHash: hash, Title: a.Title, Link: a.Link}, Upgrade: a.Upgrade}}
+		Reasons: a.Reasons, Release: source.Release{InfoHash: hash, Title: a.Title, Link: a.Link}, Upgrade: a.Upgrade, Files: a.Files}}
 	err := d.addNow(ctx, 0, &e, addTarget{SeriesID: a.SeriesID, Title: a.Title, Link: a.Link, Source: a.Source,
-		From: a.EpFrom, To: a.EpTo, Episodes: a.Episodes, Upgrade: a.Upgrade}, hash)
+		From: a.EpFrom, To: a.EpTo, Episodes: a.Episodes, Upgrade: a.Upgrade, Files: a.Files}, hash)
 	return e, err
 }
 
@@ -135,7 +138,7 @@ func (d *Dispatcher) Grab(ctx context.Context, runID int64, p planner.Pick) (Ent
 	}
 	from, to := episodeRange(p)
 	err := d.addNow(ctx, runID, &e, addTarget{SeriesID: p.SeriesID, Title: p.Release.Title, Link: p.Release.Link,
-		Source: p.Release.Source, From: from, To: to, Episodes: p.Episodes}, hash)
+		Source: p.Release.Source, From: from, To: to, Episodes: p.Episodes, Files: p.Files}, hash)
 	return e, err
 }
 
@@ -166,6 +169,7 @@ func (d *Dispatcher) addNow(ctx context.Context, runID int64, e *Entry, t addTar
 		e.Action = ActionSkipped // tracked already
 		return nil
 	}
+	d.recoverPending(ctx)
 	ts, err := d.dl.List(ctx, client.Tag)
 	if err != nil {
 		return fmt.Errorf("list client: %w", err)
