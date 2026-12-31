@@ -1984,7 +1984,8 @@ own flows (§4.5) until its adapter switches to the helpers.
   and a systemd unit (hardened: `ProtectSystem=strict`, `ReadWritePaths=`).
 - Optional Dockerfile for people who prefer containers.
 - Health endpoint `/healthz` (503 while the scheduler is stuck, §4.2.5) and structured logs (slog
-  JSON) to journald. The image's `HEALTHCHECK` runs `mimamori healthcheck`, which asks the local
+  JSON) to journald. The health check of `deploy/compose.yaml` (and of
+  the Dockerfile) runs `mimamori healthcheck`, which asks the local
   `/healthz` at the configured `listen` address; distroless has no shell or HTTP client. Docker does
   not restart an unhealthy container, so the watchdog's exit is what restarts it.
 - Credentials are set in the web UI after the first login (§4.5); `*_file` keeps working and wins.

@@ -15,7 +15,7 @@
 services:
   mimamori:
     image: ghcr.io/pnakoryn/mimamori:latest
-    # image: ghcr.io/pnakoryn/mimamori:v1.0.0   # pin a release tag instead of latest
+    # image: ghcr.io/pnakoryn/mimamori:v0.2.0   # pin a release tag instead of latest
     restart: unless-stopped
     depends_on:
       - qbittorrent
@@ -30,6 +30,13 @@ services:
       MIMAMORI_DATA_DIR: /data
       # The service name works instead of an IP:
       MIMAMORI_QBITTORRENT_URL: http://qbittorrent:8080
+    # Shown by `docker compose ps`. Needs v0.2.0 or newer.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mimamori", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     read_only: true
     tmpfs:
       - /tmp
