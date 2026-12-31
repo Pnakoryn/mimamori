@@ -1,7 +1,7 @@
 name: Release
 
-# Runs on version tags (v0.1.0, v1.2.3, ...). Builds the static binaries, writes SHA256SUMS and a
-# changelog from the Conventional Commits since the previous tag, and publishes a GitHub release.
+# Runs on version tags (v0.1.0, v1.2.3, ...). Builds the static binaries, writes SHA256SUMS and
+# publishes a GitHub release with the tag's CHANGELOG.md section and the commits since the previous tag.
 # Assets are named mimamori-linux-{amd64,arm64} so deploy/install.sh --url ... {arch} works.
 on:
   push:
@@ -48,26 +48,19 @@ jobs:
           sha256sum mimamori-linux-amd64 mimamori-linux-arm64 > SHA256SUMS
           sha256sum -c SHA256SUMS
 
-      - name: Changelog
+      - name: Release notes
         env:
           TAG: ${{ github.ref_name }}
         run: |
           prev=$(git describe --tags --match 'v*' --abbrev=0 "$TAG^" 2>/dev/null || true)
           if [ -n "$prev" ]; then range="$prev..$TAG"; else range="$TAG"; fi
-          log=$(git log --no-merges --format='%s' "$range")
-          feats=$(printf '%s\n' "$log" | grep -E '^feat(\([^)]*\))?!?: ' || true)
-          fixes=$(printf '%s\n' "$log" | grep -E '^fix(\([^)]*\))?!?: ' || true)
-          other=$(printf '%s\n' "$log" | grep -v -E '^(feat|fix)(\([^)]*\))?!?: ' | grep -v '^$' || true)
-          section() {
-            [ -n "$2" ] || return 0
-            printf '\n### %s\n\n' "$1"
-            printf '%s\n' "$2" | sed 's/^/- /'
-          }
           {
-            printf '## Changes since %s\n' "${prev:-the first commit}"
-            section Features "$feats"
-            section Fixes "$fixes"
-            section Other "$other"
+            # The tag's section of CHANGELOG.md, without its heading (the release title has the version).
+            # sed joins wrapped list items: a release page can show each line break.
+            awk -v tag="$TAG" '/^## / { on = ($2 == tag); next } on' CHANGELOG.md |
+              sed -zE 's/\n +([^ -])/ \1/g'
+            printf '\n## Commits since %s\n\n' "${prev:-the first commit}"
+            git log --no-merges --format='- %s' "$range"
           } > release-notes.md
           cat release-notes.md
 

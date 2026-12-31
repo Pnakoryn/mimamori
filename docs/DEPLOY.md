@@ -51,12 +51,13 @@ Then set the qBittorrent password (and the AniList and notification credentials)
 Credentials**. The key of the secret store is `/data/secret.key`, in the data volume next to the database;
 a `password_file` under `/config` still works and takes precedence.
 
-The image has a `HEALTHCHECK` that runs `mimamori healthcheck`, so `docker compose ps` shows
-`healthy`, or `unhealthy` when `/healthz` does not answer 200. It takes the address from
+`deploy/compose.yaml` has a `healthcheck` that runs `mimamori healthcheck` (v0.2.0 or newer), so
+`docker compose ps` shows `healthy`, or `unhealthy` when `/healthz` does not answer 200. It takes the address from
 `MIMAMORI_LISTEN` or the config file at its default place (`MIMAMORI_CONFIG`); if the service runs
 with `--config`, set `MIMAMORI_CONFIG` to that file instead. Docker does not restart an unhealthy
 container: when the scheduler is stuck, mimamori exits by itself and the restart policy starts it
-again (the systemd unit's `Restart=on-failure` does the same).
+again (the systemd unit's `Restart=on-failure` does the same). The published image has no
+`HEALTHCHECK` of its own (crane, which builds it, cannot set one); an image built from the `Dockerfile` has.
 
 ## Proxmox LXC
 
@@ -251,7 +252,7 @@ Or let the CT download a release binary. Every `v*` tag publishes a release with
 [Releases](#releases)). This picks the asset for the container's architecture and checks its hash:
 
 ```sh
-TAG=v0.1.0
+TAG=v0.2.0
 BASE=https://github.com/Pnakoryn/mimamori/releases/download/$TAG
 case $(uname -m) in aarch64 | arm64) arch=arm64 ;; *) arch=amd64 ;; esac
 SHA=$(curl -fsSL "$BASE/SHA256SUMS" | awk -v f="mimamori-linux-$arch" '$2 == f { print $1 }')
@@ -966,8 +967,8 @@ docker image rm ghcr.io/pnakoryn/mimamori:latest
 ## Releases
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`. It tests, builds the linux amd64 and arm64
-binaries with the tag as version, writes `SHA256SUMS`, and publishes a GitHub release whose notes list
-the Conventional Commits since the previous tag. The assets are:
+binaries with the tag as version, writes `SHA256SUMS`, and publishes a GitHub release. Its notes are the
+tag's section of `CHANGELOG.md`, followed by the commits since the previous tag. The assets are:
 
 - `mimamori-linux-amd64`, `mimamori-linux-arm64`
 - `SHA256SUMS` (`sha256sum` format, so `sha256sum -c SHA256SUMS` works after download)
@@ -992,7 +993,7 @@ CI does not build the image from the Dockerfile, so first check that it builds, 
 docker build -t mimamori:release .
 ```
 
-Then tag:
+Add the tag's section to `CHANGELOG.md` (the release notes come from it), then tag:
 
 ```sh
 git tag -a v0.1.0 -m "v0.1.0"
